@@ -1,0 +1,27 @@
+{
+  "name": "turtle-config",
+  "productName": "Turtle Config",
+  "version": "0.1.0",
+  "description": "Configura las teclas, la luz y los colores del Turtle Keyboard",
+  "author": "Giomar Osorio",
+  "license": "SEE LICENSE IN LICENSE",
+  "private": true,
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "demo": "electron . --demo",
+    "test": "node --test",
+    "empacar": "electron-builder --publish never"
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "^26.0.0"
+  },
+  "build": {
+    "appId": "io.github.giomarosorio.TurtleConfig",
+    "files": ["main.js", "src/**", "build/icon.png"],
+    "extraResources": ["59-turtle.rules"],
+    "mac": { "target": [{ "target": "dmg", "arch": ["arm64", "x64"] }], "category": "public.app-category.utilities", "identity": "-", "hardenedRuntime": false },
+    "linux": { "target": ["AppImage"], "category": "Utility", "maintainer": "Giomar Osorio" }
+  }
+}

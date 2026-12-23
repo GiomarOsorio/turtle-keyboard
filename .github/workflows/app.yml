@@ -1,0 +1,29 @@
+# Prueba la app y arma el instalador para Mac (.dmg) y Linux (.AppImage).
+name: App
+on:
+  push:
+    paths: ['app/**', '.github/workflows/app.yml']
+  workflow_dispatch:
+jobs:
+  empacar:
+    strategy:
+      matrix:
+        os: [macos-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with: { node-version: 24 }
+      - run: npm install
+      - run: npm test
+      - run: npm run empacar
+      - uses: actions/upload-artifact@v7
+        with:
+          name: turtle-config-${{ matrix.os }}
+          path: |
+            app/dist/*.dmg
+            app/dist/*.AppImage
+          if-no-files-found: error

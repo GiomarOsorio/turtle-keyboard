@@ -1,0 +1,37 @@
+name: Firmware
+on:
+  push:
+    paths: ['firmware/**', '.github/workflows/firmware.yml']
+  workflow_dispatch:
+jobs:
+  compilar:
+    runs-on: ubuntu-latest
+    container: ghcr.io/qmk/qmk_cli
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: turtle
+      - name: Descargar QMK
+        run: |
+          git config --global --add safe.directory '*'
+          git init -q qmk
+          cd qmk
+          git remote add origin https://github.com/qmk/qmk_firmware.git
+          git fetch -q --depth 1 origin 8994cbebf5784968a835ca128e154bf2ea82a5c5
+          git checkout -q FETCH_HEAD
+          git submodule update --init --recursive --depth 1
+          cp -r ../turtle/firmware/keyboards/turtle keyboards/
+      - name: Compilar las dos mitades
+        working-directory: qmk
+        run: |
+          mkdir ../salida
+          for lado in izquierda derecha; do
+            make clean
+            make turtle:default LADO=$lado
+            cp .build/turtle_default.uf2 ../salida/turtle-$lado.uf2
+          done
+      - uses: actions/upload-artifact@v7
+        with:
+          name: turtle-firmware
+          path: salida/*.uf2
+          if-no-files-found: error

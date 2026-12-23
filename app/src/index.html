@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'">
+<meta name="viewport" content="width=device-width">
+<title>Turtle Config</title>
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<header>
+  <svg id="logo" viewBox="3 6 27 19" aria-hidden="true"><path/></svg>
+  <h1>Turtle Config</h1>
+  <nav role="tablist">
+    <button role="tab" data-vista="teclas"></button>
+    <button role="tab" data-vista="luz"></button>
+    <button role="tab" data-vista="colores"></button>
+    <button role="tab" data-vista="ajustes"></button>
+  </nav>
+  <div id="estado" role="status"></div>
+  <button id="tema" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="sol" d="M12 7.5a4.5 4.5 0 1 1 0 9 4.5 4.5 0 0 1 0-9M12 1.5v3M12 19.5v3M1.500 12h3M19.500 12h3M4.600 4.600l2.100 2.100M17.300 17.300l2.100 2.100M4.600 19.400l2.100-2.100M17.300 6.700l2.100-2.100"/><path class="luna" d="M20 14.500A8.500 8.500 0 0 1 9.500 4a8.500 8.500 0 1 0 10.500 10.500z"/></svg></button>
+</header>
+<main>
+  <section id="mesa">
+    <div id="capas" role="radiogroup"></div>
+    <svg id="dibujo" role="group" direction="ltr"></svg>
+  </section>
+  <section id="panel"></section>
+</main>
+<div id="aviso" role="alert" hidden></div>
+<script src="idiomas.js"></script>
+<!-- Para agregar un idioma: copia src/idiomas/en.js, tradúcelo y súmalo a esta lista. -->
+<script src="idiomas/es.js"></script>
+<script src="idiomas/en.js"></script>
+<script src="idiomas/pt.js"></script>
+<script src="idiomas/fr.js"></script>
+<script src="idiomas/de.js"></script>
+<script src="idiomas/it.js"></script>
+<script src="idiomas/pl.js"></script>
+<script src="idiomas/tr.js"></script>
+<script src="idiomas/ru.js"></script>
+<script src="idiomas/uk.js"></script>
+<script src="idiomas/id.js"></script>
+<script src="idiomas/ar.js"></script>
+<script src="idiomas/hi.js"></script>
+<script src="idiomas/zh.js"></script>
+<script src="idiomas/ja.js"></script>
+<script src="idiomas/ko.js"></script>
+<script src="datos.js"></script>
+<script src="teclado.js"></script>
+<script src="efectos.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
