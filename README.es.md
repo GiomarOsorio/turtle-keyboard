@@ -78,6 +78,7 @@ Las traducciones se escribieron con IA y no las ha revisado un hablante nativo. 
   código se puede ver y usar, pero no es "open source" según la OSI.
 - **`firmware/`:** [GPL-2.0-or-later](firmware/LICENSE), porque se basa en QMK.
 - **three.js:** [MIT](app/web/site/lib/three-LICENSE.txt), en la página web.
+- **Placa Plum Twist** dibujada en la página web: [rianadon](https://github.com/rianadon/Cosmos-Keyboard-PCBs/tree/main/plum-twist), [CERN-OHL-P-2.0](app/web/site/lib/PLUM-TWIST-LICENSE.txt).
 - **Fira Sans:** [SIL Open Font License 1.1](app/src/fonts/OFL.txt).
 - **`3d/`:** diseño propio. La forma del encaje Plum Twist viene de
   [Cosmos](https://github.com/rianadon/Cosmos-Keyboards) (CC0 1.0).

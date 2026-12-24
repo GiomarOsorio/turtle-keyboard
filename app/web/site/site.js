@@ -10,7 +10,7 @@ const words = {
   en: {
     a0: '<b>Folded.</b> To carry it, or to type flat.', a8: '<b>8°, to begin.</b> Give your arms a few days here.', a14: '<b>14°, the one with a study behind it.</b> Among six keyboards, a 14° tilt came with the most neutral posture.', a20: '<b>20°, only if it feels good.</b> More is not always better.',
     e256: '<b>8 large parts and 8 hinges</b> for the whole keyboard. The easier one to print.', e180: '<b>12 large parts and 8 hinges</b>, for small printers such as the A1 mini. The shells come in two pieces and need more support.',
-    'k.cap': 'Keycap', 'k.up': 'Clear upper housing', 'k.stem': 'Stem', 'k.spring': 'Spring', 'k.low': 'Lower housing', 'k.pcb': 'Board of the key', 'k.sock': 'Hot-swap socket', 'b.usb': 'USB-C', 'b.chip': 'RP2040 chip', 'b.flash': 'Memory', 'b.boot': 'BOOT button', 'b.rgb': 'RGB light', 'b.jack': 'TRRS', 'b.pins': 'Pins', plate: '<b>The YD-RP2040 board.</b> Each half has its own. It reads the keys, moves the light and keeps your layers. The TRRS jack joins the two halves.', one: '<b>An MX-style switch.</b> The spring pushes the stem back up, and the clear housing lets the light through. Move the slider to put it together, then tap it.', 'p.caps': 'Keycaps', 'p.switches': 'Switches', 'p.top': 'Upper shell', 'p.topPalm': 'Palm rest', 'p.board': 'RP2040 board', 'p.bottom': 'Lower shell', 'p.hinge': 'Hinges', 'p.prop': 'Prop', 'p.base': 'Base',
+    'k.cap': 'Keycap', 'k.up': 'Clear upper housing', 'k.stem': 'Stem', 'k.spring': 'Spring', 'k.low': 'Lower housing', 'k.pcb': 'Plum Twist board', 'k.sock': 'Hot-swap socket', 'b.usb': 'USB-C', 'b.chip': 'RP2040 chip', 'b.flash': 'Memory', 'b.boot': 'BOOT button', 'b.rgb': 'RGB light', 'b.jack': 'TRRS', 'b.pins': 'Pins', plate: '<b>The YD-RP2040 board.</b> Each half has its own. It reads the keys, moves the light and keeps your layers. The TRRS jack joins the two halves.', one: '<b>An MX-style switch.</b> The spring pushes the stem back up, and the clear housing lets the light through. The Plum Twist board holds its socket, its light and its diode.', 'p.caps': 'Keycaps', 'p.switches': 'Switches', 'p.top': 'Upper shell', 'p.topPalm': 'Palm rest', 'p.board': 'RP2040 board', 'p.bottom': 'Lower shell', 'p.hinge': 'Hinges', 'p.prop': 'Prop', 'p.base': 'Base',
     does: '{key} on {layer}:', alone: 'does the same as the layer below', withShift: 'With Shift: {x}', ripple: 'Ripple',
     noThree: 'This browser cannot show the live model.', title: 'Turtle Keyboard',
   },
@@ -33,7 +33,7 @@ const words = {
     'foot.1': 'Turtle Keyboard no es un dispositivo médico.', 'foot.lic': 'Licencia: MITNC, firmware GPL',
     a0: '<b>Plegado.</b> Para llevarlo, o para escribir plano.', a8: '<b>8°, para empezar.</b> Dales a tus brazos unos días aquí.', a14: '<b>14°, el que tiene un estudio detrás.</b> Entre seis teclados, una inclinación de 14° dio la postura más neutral.', a20: '<b>20°, solo si te sienta bien.</b> Más no siempre es mejor.',
     e256: '<b>8 piezas grandes y 8 bisagras</b> para el teclado completo. La más fácil de imprimir.', e180: '<b>12 piezas grandes y 8 bisagras</b>, para impresoras pequeñas como la A1 mini. Las cubiertas van en dos partes y llevan más soportes.',
-    'k.cap': 'Tecla', 'k.up': 'Carcasa transparente', 'k.stem': 'Vástago', 'k.spring': 'Resorte', 'k.low': 'Carcasa inferior', 'k.pcb': 'Placa de la tecla', 'k.sock': 'Zócalo sin soldadura', 'b.usb': 'USB-C', 'b.chip': 'Chip RP2040', 'b.flash': 'Memoria', 'b.boot': 'Botón BOOT', 'b.rgb': 'Luz RGB', 'b.jack': 'TRRS', 'b.pins': 'Pines', 'inside.board': 'La placa', plate: '<b>La placa YD-RP2040.</b> Cada mitad tiene la suya. Lee las teclas, mueve la luz y guarda tus capas. El conector TRRS une las dos mitades.', one: '<b>Un interruptor tipo MX.</b> El resorte devuelve el vástago, y la carcasa transparente deja pasar la luz. Mueve el control para armarlo y luego tócalo.', 'inside.view': 'Qué se ve', 'inside.half': 'Una mitad', 'inside.one': 'Una tecla', 'p.caps': 'Teclas', 'p.switches': 'Interruptores', 'p.top': 'Cubierta', 'p.topPalm': 'Apoyapalmas', 'p.board': 'Placa RP2040', 'p.bottom': 'Casco', 'p.hinge': 'Bisagras', 'p.prop': 'Puntal', 'p.base': 'Base',
+    'k.cap': 'Tecla', 'k.up': 'Carcasa transparente', 'k.stem': 'Vástago', 'k.spring': 'Resorte', 'k.low': 'Carcasa inferior', 'k.pcb': 'Placa Plum Twist', 'k.sock': 'Zócalo', 'b.usb': 'USB-C', 'b.chip': 'Chip RP2040', 'b.flash': 'Memoria', 'b.boot': 'Botón BOOT', 'b.rgb': 'Luz RGB', 'b.jack': 'TRRS', 'b.pins': 'Pines', 'inside.board': 'La placa', plate: '<b>La placa YD-RP2040.</b> Cada mitad tiene la suya. Lee las teclas, mueve la luz y guarda tus capas. El conector TRRS une las dos mitades.', one: '<b>Un interruptor tipo MX.</b> El resorte devuelve el vástago, y la carcasa transparente deja pasar la luz. La placa Plum Twist lleva el zócalo, la luz y el diodo.', 'inside.under': 'Ver por debajo', 'inside.view': 'Qué se ve', 'inside.half': 'Una mitad', 'inside.one': 'Una tecla', 'p.caps': 'Teclas', 'p.switches': 'Interruptores', 'p.top': 'Cubierta', 'p.topPalm': 'Apoyapalmas', 'p.board': 'Placa RP2040', 'p.bottom': 'Casco', 'p.hinge': 'Bisagras', 'p.prop': 'Puntal', 'p.base': 'Base',
     does: '{key} en {layer}:', alone: 'hace lo mismo que la capa de abajo', withShift: 'Con Shift: {x}', ripple: 'Onda', noThree: 'Este navegador no puede mostrar el modelo en vivo.', title: 'Turtle Keyboard',
   },
 };
@@ -51,9 +51,10 @@ const store = { get() { try { return localStorage.getItem('lang'); } catch { ret
 
 // ---------------------------------------------------------------- what is chosen
 const BANDS = ['app', 'expect', 'make'];
-let scene = null, chapter = 'top', layer = 0, posture = 'flat', angle = 14, apart = 1, edition = '256', single = false, mode = 4, picked = -1, touched = false;
+let scene = null, chapter = 'top', layer = 0, posture = 'flat', angle = 14, apart = 1, edition = '256', single = false, under = false, mode = 4, picked = -1, touched = false;
 const MODES = [4, 17, 8, 14, 19, 18];
-const phone = () => innerWidth <= 820;
+const upright = matchMedia('(max-width: 820px) and (orientation: portrait)'), low = matchMedia('(max-height: 520px) and (orientation: landscape)');
+const phone = () => upright.matches;
 const choose = (group, v) => { for (const b of $$('button', group)) b.setAttribute('aria-pressed', String(b.dataset.v === String(v))); };
 
 function drawLegends() {
@@ -73,7 +74,7 @@ function drawKeyText() {
   el.replaceChildren(title, ' ', name, ...(l.shift && code !== 1 ? [document.createElement('br'), t('withShift', { x: l.shift })] : []));
 }
 const drawAngle = () => { put($('#angleText'), t('a' + angle)); };
-const drawEdition = () => { put($('#editionText'), t(single === 'board' ? 'plate' : single || 'e' + edition)); $('#editions').hidden = !!single; $('#apart').parentElement.hidden = single === 'board'; };
+const drawEdition = () => { put($('#editionText'), t(single === 'board' ? 'plate' : single || 'e' + edition)); $('#editions').hidden = !!single; $('#under').hidden = single !== 'one'; $('#apart').parentElement.hidden = single === 'board'; };
 function drawChoices() {
   $('#layers').replaceChildren(...[0, 1, 30, 31].map((v) => button(Turtle.layerName(v), v, v === layer)));
   $('#modes').replaceChildren(...MODES.map((v) => button(v === 17 ? t('ripple') : I18n.t('m.' + v), v, v === mode)));
@@ -88,44 +89,54 @@ function speak(id) {
   for (const el of $$('[data-t-alt]')) el.alt = t(el.dataset.tAlt);
   for (const el of $$('[data-href-es]')) { el.dataset.hrefEn ??= el.href; el.href = id === 'es' ? el.dataset.hrefEs : el.dataset.hrefEn; }
   for (const b of $$('[data-lang]')) b.setAttribute('aria-pressed', String(b.dataset.lang === id));
-  $('#appShot').src = `app-${id}.jpg`;
+  $('#appShot').src = `app-${id}.webp`;
   drawChoices(); drawAngle(); drawEdition(); drawKeyText(); drawLegends(); showWrist();
 }
 
 // ---------------------------------------------------------------- views. Each section is a place to look from.
 // w and h: millimetres that must be seen. The box is the part of the screen that is free of words.
 function view(name) {
-  const side = phone() ? { left: 0.02, right: 0.98, top: 0.09, bottom: 0.5 } : { left: 0.37, right: 0.985, top: 0.1, bottom: 0.96 };
+  // The free part of the screen: what the words of this section leave
+  const tall = $('.stage').clientHeight || innerHeight, words = $$('[data-scene]').find((s) => s.dataset.scene === name).querySelector('.copy'), start = low.matches ? 0.47 : Math.max(0.37, (words.offsetLeft + words.offsetWidth + 20) / innerWidth);
+  const side = phone() ? { left: 0.02, right: 0.98, top: 64 / tall, bottom: Math.max(0.3, (tall - words.offsetHeight + 18) / tall) } : { left: start, right: 0.985, top: low.matches ? 0.15 : 0.1, bottom: 0.96 };
+  const first = low.matches ? side : { left: phone() ? 0.01 : 0.05, right: phone() ? 0.99 : 0.95, top: Math.min(0.6, (words.offsetHeight + 12) / tall), bottom: (tall - 76) / tall };
   const calm = { tilt: 14, dx: 150, turn: 5, night: 0, arms: 0, apart: 0, solo: 0, x: 0, y: -28, z: 22 };
   return {
-    top: { ...calm, az: -16, el: 34, w: 610, h: 250, ...(phone() ? { left: 0, right: 1, top: 0.38, bottom: 0.9, dx: 128, az: -12, el: 44, w: 510 } : { left: 0.05, right: 0.95, top: 0.38, bottom: 0.95 }) },
+    top: { ...calm, az: -16, el: 34, w: 610, h: 250, ...first, ...(phone() ? { dx: 128, az: -12, el: 44, w: 510 } : {}) },
     why: { ...calm, ...side, tilt: posture === 'flat' ? 0 : 14, dx: posture === 'flat' ? 111 : 138, turn: posture === 'flat' ? 0 : 7, arms: 1, az: 0, el: 80, w: 540, h: 420, y: -108 },
     tilt: { ...calm, ...side, tilt: angle, az: 0, el: 7, w: 560, h: 170, z: 30 },
     keys: { ...calm, ...side, dx: 134, az: -7, el: 60, w: 500, h: 255 },
     light: { ...calm, ...side, night: 1, dx: 136, az: 12, el: 50, w: 510, h: 255 },
-    inside: single === 'board' ? { ...calm, ...side, solo: 1, az: 9, el: 56, w: phone() ? 390 : 330, h: phone() ? 300 : 280, x: phone() ? 0 : 10, y: 0, z: 30 } : single ? { ...calm, ...side, solo: 1, apart, az: -32, el: 20, w: 330, h: 270 + 590 * apart, y: 0, z: 118 + 290 * apart } : { ...calm, ...side, tilt: apart > 0.02 ? 0 : 14, solo: 1, apart, az: -36, el: 24, w: 330, h: 180 + 330 * apart, z: 22 + 34 * apart },
+    inside: single === 'board' ? { ...calm, ...side, solo: 1, az: 9, el: 56, w: phone() ? 390 : 330, h: phone() ? 300 : 280, x: phone() ? 0 : 10, y: 0, z: 30 } : single ? { ...calm, ...side, solo: 1, apart, az: under ? 24 : -32, el: under ? -34 : 20, w: 330, h: 270 + 330 * apart, y: 0, z: 118 + 172 * apart } : { ...calm, ...side, tilt: apart > 0.02 ? 0 : 14, solo: 1, apart, az: -36, el: 24, w: 330, h: 180 + 330 * apart, z: 22 + 34 * apart },
   }[name];
 }
 function look(name = chapter) {
   chapter = name;
   document.body.classList.toggle('dark', name === 'light');
   $('#labels').classList.toggle('on', name === 'inside' && (apart > 0.75 || single === 'board'));
+  scene?.set({ single: name === 'inside' && single }); // one key and the board are only seen in their chapter
   scene?.look(view(name)); showWrist(); mark();
 }
+// Beside the keyboard, the words stay in the middle of the screen; if they do not fit, their end does.
+function place() {
+  const tall = $('.stage').clientHeight || innerHeight;
+  for (const c of $$('.story section:not(.hero) .copy')) { const h = c.offsetHeight; c.style.top = (h < tall - 90 ? Math.max(64, (tall - h) / 2) : tall - h - 14) + 'px'; }
+}
+addEventListener('resize', place);
 function showWrist() { if (scene) { if (chapter === 'why') $('#wrist').textContent = Math.round(scene.wrist()) + '°'; } }
 
 // name of the part, then the point that its label marks
 const LABELS = [['caps', 66, 20, 50], ['switches', 66, 8, 34], ['top', 84, -30, 34], ['topPalm', 72, -100, 22], ['board', -85, 40, 17], ['bottom', 60, -90, 18], ['hinge', 46, -114, 1], ['prop', -20, 30, 2], ['base', 54, -30, 1]];
-const PIECES = [['cap', 9, 0, 9], ['up', 6.5, 0, 4], ['stem', 3.4, 0, 4], ['spring', 2.4, 0, 0], ['low', 7.5, 0, 0], ['pcb', 8.6, 0, -5.6], ['sock', 4.3, 5, -7]];
+const PIECES = [['cap', 9, 0, 9], ['up', 6.5, 0, 4], ['stem', 3.4, 0, 4], ['spring', 2.4, 0, 0], ['low', 7.5, 0, 0], ['pcb', 8.6, 0, -5.6], ['sock', -5.5, 2.5, -7]];
 // Parts of the board: the point, and the x of the edge (left if it is negative) where the label goes, so that it covers nothing. They change sides when the board is turned around
 const CHIPS = [['usb', -4, -4, 4.8, -13], ['boot', -5.3, -20.8, 3.6, -13], ['chip', -3.4, -31.8, 2.6, -13], ['rgb', -2.4, -46.5, 3.1, -13], ['jack', 18, -7, 6, 21], ['flash', 2.7, -21, 3.2, 13], ['pins', 9, -37, 1.6, 13]], SINGLE = { one: PIECES, board: CHIPS };
 const PART = { top: { 256: 'top', 180: 'topKeys' }, bottom: { 256: 'bottom', 180: 'bottomKeys' } };
 function placeLabels() {
   if (chapter !== 'inside' || !scene) return;
   let last = -99;
-  const spots = single ? SINGLE[single].map(([p, x, y, z, edge]) => { const at = scene.where(p, x, y, z), far = edge ? scene.where(p, edge, y, 1.6)[0] - at[0] : 0; return { p, at, left: far < 0, line: edge && Math.abs(far) + 8 }; }) : LABELS.map(([p, x, y, z]) => ({ p, at: p === 'topPalm' && edition === '256' ? null : scene.where(PART[p]?.[edition] || p, x, y, z) }));
+  const spots = single ? SINGLE[single].map(([p, x, y, z, edge]) => { const at = scene.where(p, x, y, z), far = edge ? scene.where(p, edge, y, 1.6)[0] - at[0] : 0; return { p, at, left: far < 0, line: edge && Math.abs(far) + 8 }; }) : LABELS.map(([p, x, y, z]) => ({ p, at: p === 'topPalm' && scene.edition === '256' ? null : scene.where(PART[p]?.[scene.edition] || p, x, y, z) }));
   // The board stands out to the left, and so does its label
-  const toLeft = (s) => s.left || (!single && s.p === 'board');
+  const toLeft = (s) => s.left || (single === 'one' && s.p === 'sock') || (!single && s.p === 'board');
   for (const s of spots.filter((q) => q.at).sort((a, b) => a.at[1] - b.at[1])) { if (toLeft(s)) { s.y = s.at[1]; continue; } s.y = Math.max(s.at[1], last + 22); last = s.y; }
   for (const el of $('#labels').children) { const s = spots.find((q) => q.p === el.dataset.p); el.hidden = !s.at; if (s.at) { const left = toLeft(s), line = s.line || (phone() ? 18 : 36); el.style.setProperty('--line', line + 'px'); el.classList.toggle('left', left); el.style.transform = `translate(${left ? Math.max(8, s.at[0] - el.offsetWidth - line) : Math.min(s.at[0], innerWidth - el.offsetWidth - line - 8)}px, calc(${s.y}px - 50%))`; } }
 }
@@ -137,8 +148,9 @@ on($('#posture'), (v) => { posture = v; look(); });
 on($('#angles'), (v) => { angle = +v; drawAngle(); look(); });
 on($('#layers'), (v) => { layer = +v; drawLegends(); drawKeyText(); });
 on($('#modes'), (v) => { mode = +v; scene?.light({ mode }); if (mode === 17 || mode === 14) wave(); });
-on($('#editions'), (v) => { edition = v; scene?.set({ edition }); drawEdition(); });
-on($('#sees'), (v) => { single = v !== 'half' && v; scene?.set({ single }); drawChoices(); drawEdition(); look(); });
+on($('#editions'), async (v) => { edition = v; drawEdition(); if (v === '180') { try { await scene?.small180(); } catch (x) { console.warn(x); edition = '256'; choose($('#editions'), edition); drawEdition(); return; } } if (edition === v) scene?.set({ edition }); });
+on($('#sees'), (v) => { single = v !== 'half' && v; drawChoices(); drawEdition(); look(); });
+$('#under').addEventListener('click', () => { under = !under; $('#under').setAttribute('aria-pressed', String(under)); look(); });
 $('#hue').addEventListener('input', (e) => { scene?.light({ hue: +e.target.value }); });
 $('#apart').addEventListener('input', (e) => { apart = e.target.value / 100; look(); });
 
@@ -177,6 +189,7 @@ canvas.addEventListener('pointerup', drop); canvas.addEventListener('pointercanc
 Turtle.useLayers(Turtle.factoryPlaces, {});
 speak(new URLSearchParams(location.search).get('lang') === 'es' || (!location.search.includes('lang=') && store.get() === 'es') ? 'es' : 'en');
 
+place(); document.fonts.ready.then(place);
 const sections = $$('[data-scene]');
 function whereAmI() { const mid = innerHeight * 0.55; let now = sections[0]; for (const s of sections) if (s.getBoundingClientRect().top <= mid) now = s; if (now.dataset.scene !== chapter) look(now.dataset.scene); mark(); }
 // Which link of the menu is lit
@@ -193,6 +206,7 @@ try {
   new IntersectionObserver(([x]) => scene.run(x.isIntersecting && !document.hidden)).observe($('.stage'));
   document.addEventListener('visibilitychange', () => scene.run(!document.hidden && $('.stage').getBoundingClientRect().bottom > 0));
   new ResizeObserver(() => { scene.size(); look(); }).observe(canvas);
+  const again = new ResizeObserver(() => { place(); scene.set(view(chapter)); }); for (const c of $$('.story .copy')) again.observe(c);
   // Until somebody touches it, it types by itself so that it is clear that it is alive.
   if (!still) { const say = () => { if (touched) return; if (!document.hidden && ['top', 'light'].includes(chapter)) wave(); setTimeout(say, 5200); }; setTimeout(say, 1200); }
   window.turtle = scene;

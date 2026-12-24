@@ -7,40 +7,43 @@ const DEG = Math.PI / 180;
 const ease = (x) => 1 - (1 - x) ** 3;
 const css = (hex) => new T.Color(hex);
 
-async function readModel(url, onProgress) {
+// The models are gzip files made by us: a JSON head and, for each part, runs of bytes that hold differences.
+async function readModel(url, onProgress = () => {}) {
   const res = await fetch(url);
   if (!res.ok) throw new Error('model ' + res.status);
-  const total = 2576000, parts = [];
   let got = 0;
-  const reader = res.body.getReader();
-  for (;;) { const { done, value } = await reader.read(); if (done) break; parts.push(value); got += value.length; onProgress(Math.min(0.99, got / total)); }
-  const bytes = new Uint8Array(got);
-  let at = 0;
-  for (const p of parts) { bytes.set(p, at); at += p.length; }
-  const buf = bytes.buffer, size = new DataView(buf).getUint32(0, true);
-  const head = JSON.parse(new TextDecoder().decode(bytes.subarray(4, 4 + size))), start = 4 + size;
-  const geometry = {};
-  for (const [name, p] of Object.entries(head.parts)) {
-    const g = new T.BufferGeometry(), pos = new Float32Array(new Int16Array(buf, start + p.at, p.v * 3)).map((x) => x * head.scale);
-    const pad = (n) => (n + 3) & ~3, nAt = start + p.at + pad(p.v * 6), packed = new Uint8Array(buf, nAt, p.v * 4), normal = new Int8Array(p.v * 3), ao = new Uint8Array(p.v);
-    for (let i = 0; i < p.v; i++) { for (let k = 0; k < 3; k++) normal[i * 3 + k] = packed[i * 4 + k] << 24 >> 24; ao[i] = packed[i * 4 + 3]; }
-    g.setAttribute('position', new T.BufferAttribute(pos, 3));
-    g.setAttribute('normal', new T.BufferAttribute(normal, 3, true));
-    g.setAttribute('ao', new T.BufferAttribute(ao, 1, true));
-    g.setIndex(new T.BufferAttribute(new (p.wide ? Uint32Array : Uint16Array)(buf, nAt + p.v * 4, p.i), 1));
-    geometry[name] = g;
+  const count = new TransformStream({ transform(x, c) { got += x.length; onProgress(Math.min(0.99, got / 340000)); c.enqueue(x); } });
+  const buf = await new Response(res.body.pipeThrough(count).pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+  const size = new DataView(buf).getUint32(0, true), head = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, size))), geometry = {};
+  let at = 4 + size;
+  const take = (n) => { const a = new Uint8Array(buf, at, n); at += n; return a; };
+  for (const [name, { v, i: n, s }] of Object.entries(head.parts)) {
+    const pos = new Float32Array(v * 3), normal = new Int8Array(v * 3), ao = new Uint8Array(v), index = new (v > 65535 ? Uint32Array : Uint16Array)(n);
+    for (let k = 0; k < 3; k++) { const lo = take(v), hi = take(v); for (let i = 0, x = 0; i < v; i++) { const z = lo[i] | hi[i] << 8; x += z & 1 ? -(z + 1 >> 1) : z >> 1; pos[i * 3 + k] = x / s; } }
+    const a = take(v), b = take(v), c = take(v);
+    for (let i = 0, p = 0, q = 0, w = 0; i < v; i++) {
+      p = p + a[i] << 24 >> 24; q = q + b[i] << 24 >> 24; w = w + c[i] & 255;
+      let x = p / 127, y = q / 127; const z = 1 - Math.abs(x) - Math.abs(y);
+      if (z < 0) [x, y] = [(1 - Math.abs(y)) * (x >= 0 ? 1 : -1), (1 - Math.abs(x)) * (y >= 0 ? 1 : -1)];
+      const l = 127 / Math.hypot(x, y, z); normal[i * 3] = Math.round(x * l); normal[i * 3 + 1] = Math.round(y * l); normal[i * 3 + 2] = Math.round(z * l); ao[i] = Math.round(w * 255 / 31);
+    }
+    const lo = take(n), hi = take(n);
+    for (let i = 0, top = 0; i < n; i++) { const back = lo[i] | hi[i] << 8; index[i] = back ? top - back : top++; }
+    const g = geometry[name] = new T.BufferGeometry();
+    g.setAttribute('position', new T.BufferAttribute(pos, 3)); g.setAttribute('normal', new T.BufferAttribute(normal, 3, true)); g.setAttribute('ao', new T.BufferAttribute(ao, 1, true)); g.setIndex(new T.BufferAttribute(index, 1));
   }
   return { head, geometry };
 }
 
 export async function createScene(canvas, { onProgress = () => {}, still = false } = {}) {
+  const small = window.matchMedia('(hover: none)').matches || window.innerWidth <= 820; // phones and tablets draw less
   const { head, geometry } = await readModel('model.bin', onProgress);
   const renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
   renderer.toneMapping = T.ACESFilmicToneMapping;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = T.PCFSoftShadowMap;
   renderer.shadowMap.autoUpdate = false; // only when something moves: see frame()
-  const scene = new T.Scene(), camera = new T.PerspectiveCamera(26, 1, 40, 6000);
+  const scene = new T.Scene(), camera = new T.PerspectiveCamera(26, 1, 40, 20000);
   camera.up.set(0, 0, 1);
 
   // ---- Light: a studio with two soft boxes, for the reflections, and one lamp for the shadow
@@ -52,9 +55,10 @@ export async function createScene(canvas, { onProgress = () => {}, still = false
   scene.environment = pmrem.fromScene(studio, 0.03).texture;
   const lamp = new T.DirectionalLight('#fff6e8', 2.4);
   lamp.position.set(-330, 260, 620); lamp.castShadow = true;
-  lamp.shadow.mapSize.set(2048, 2048); lamp.shadow.radius = 5; lamp.shadow.bias = -0.0006; lamp.shadow.normalBias = 0.6;
+  lamp.shadow.mapSize.setScalar(small ? 1024 : 2048); lamp.shadow.radius = 5; lamp.shadow.bias = -0.0006; lamp.shadow.normalBias = 0.6;
   Object.assign(lamp.shadow.camera, { left: -400, right: 400, top: 330, bottom: -330, near: 100, far: 1500 });
   scene.add(lamp);
+  const fill = new T.DirectionalLight('#eef6ff', 0); fill.position.set(-250, -420, -380); scene.add(fill); // only to look at a key from below
   const floor = new T.Mesh(new T.PlaneGeometry(6000, 6000), new T.ShadowMaterial({ opacity: 0.42 }));
   floor.receiveShadow = true; floor.position.z = -5.4; scene.add(floor);
 
@@ -62,10 +66,11 @@ export async function createScene(canvas, { onProgress = () => {}, still = false
   const material = (color, roughness, led) => {
     const m = new T.MeshStandardMaterial({ color, roughness });
     m.onBeforeCompile = (s) => {
-      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float ao; varying float vAo; varying vec3 vAt; varying vec3 vOut;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvAo = ao; vAt = position; vOut = normal;');
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying float vAo; varying vec3 vAt; varying vec3 vOut;${led ? '\nuniform vec3 ledAt[38]; uniform vec3 ledColor[38];' : ''}`)
+      s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute float ao; varying float vAo;${led ? ' varying vec3 vLed; uniform float ledOn; uniform vec3 ledAt[38]; uniform vec3 ledColor[38];' : ''}`)
+        .replace('#include <begin_vertex>', `#include <begin_vertex>\nvAo = ao;${led ? ' vLed = vec3(0.0); if (ledOn > 0.0) for (int i = 0; i < 38; i++) { vec3 d = ledAt[i] - position; float r = dot(d, d) + 30.0; vLed += ledColor[i] * max(0.0, dot(normal, d) + 2.0) * 34.0 / (r * sqrt(r)); }' : ''}`);
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying float vAo;${led ? ' varying vec3 vLed;' : ''}`)
         .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= mix(0.22, 1.0, vAo);')
-        .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>${led ? '\nvec3 n0 = normalize(vOut); for (int i = 0; i < 38; i++) { vec3 d = ledAt[i] - vAt; float r = dot(d, d) + 30.0; totalEmissiveRadiance += diffuse * ledColor[i] * max(0.0, dot(n0, d) + 2.0) * 34.0 / (r * sqrt(r)); }' : ''}`);
+        .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>${led ? '\ntotalEmissiveRadiance += diffuse * vLed;' : ''}`);
       if (led) Object.assign(s.uniforms, led);
     };
     m.customProgramCacheKey = () => (led ? 'led' : 'plain');
@@ -78,8 +83,14 @@ export async function createScene(canvas, { onProgress = () => {}, still = false
   const clear = material('#dfeee9', 0.12); clear.transparent = true; clear.opacity = 0.42; clear.depthWrite = false;
   const steel = material('#c9ced0', 0.28), brass = material('#d8b36a', 0.32); steel.metalness = brass.metalness = 0.45;
   const lens = new T.MeshStandardMaterial({ color: '#fff6df', emissive: '#fff1cf', emissiveIntensity: 0.5, roughness: 0.4 });
+  // The board of the key: both sides are in one picture, the upper one at the left
+  const plum = material('#ffffff', 0.5);
+  { const g = geometry.sw_pcb, p = g.attributes.position, n = g.attributes.normal, uv = new Float32Array(p.count * 2);
+    for (let i = 0; i < p.count; i++) { const z = n.getZ(i), side = Math.abs(z) < 0.5; uv[i * 2] = side ? 0.004 : (9.3 - p.getX(i)) / 37.2 + (z < 0 ? 0.5 : 0); uv[i * 2 + 1] = side ? 0.004 : 1 - (p.getY(i) + 9.3) / 18.6; }
+    g.setAttribute('uv', new T.BufferAttribute(uv, 2));
+const img = new Image(); img.onload = () => { const m = plum.map = new T.CanvasTexture(img); m.colorSpace = T.SRGBColorSpace; m.anisotropy = 8; plum.needsUpdate = true; dirty = true; }; img.src = 'plum.webp'; }
   // name: [material, seen only when it is taken apart, how far it goes in the view of one key]
-  const SWITCH = { low: [material('#3a4144', 0.42), false, -3], light: [lens, false, -3], metal: [brass, true, -3], pcb: [material('#276349', 0.45), true, -12], sock: [material('#565e61', 0.5), true, -20], pads: [steel, true, -20], spring: [steel, true, 5.5], stem: [material('#c8352e', 0.4), false, 13], up: [clear, false, 25] };
+  const SWITCH = { low: [material('#3a4144', 0.42), false, -3], light: [lens, false, -3], metal: [brass, true, -3], pcb: [plum, true, -7], led: [lens, true, -7], smd: [steel, true, -7], diode: [material('#22282a', 0.5), true, -7], sock: [material('#565e61', 0.5), true, -10], pads: [steel, true, -10], spring: [steel, true, 2], stem: [material('#c8352e', 0.4), false, 8], up: [clear, false, 17.5] };
   // The RP2040 board. What is printed on it is drawn with the pixels of the photo it was measured on: 35.1 = 1 mm, USB to the right.
   const PINS = ['15 14 GND 13 12 11 10 GND 9 8 7 6 GND 5 4 3 2 GND 1 0', '16 17 GND 18 19 20 21 GND 22 RUN 26 27 GND 28 29 3V3 23 GND Vin Vout'].map((r) => r.split(' '));
   function print(w, h, draw) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d')); const m = new T.CanvasTexture(c); m.colorSpace = T.SRGBColorSpace; m.anisotropy = 8; return m; }
@@ -133,7 +144,7 @@ export async function createScene(canvas, { onProgress = () => {}, still = false
   const box = (w, d, h, x, y, z, mat) => { const m = shape(new T.BoxGeometry(w, d, h), mat); m.position.set(x, y, z); return m; };
 
   const halves = MIRROR.map((side, n) => {
-    const led = { ledAt: { value: matrices.map((m) => new T.Vector3(0, 0, 0.5).applyMatrix4(m)) }, ledColor: { value: matrices.map(() => new T.Vector3()) } };
+    const led = { ledOn: { value: 0 }, ledAt: { value: matrices.map((m) => new T.Vector3(0, 0, 0.5).applyMatrix4(m)) }, ledColor: { value: matrices.map(() => new T.Vector3()) } };
     const top = material('#a5c6b1', 0.58, led), bottom = material('#53695f', 0.62), palm = material('#c3d6a5', 0.58, led), under = material('#5c7552', 0.62);
     const world = new T.Group(), half = new T.Group(), body = new T.Group(), foot = new T.Group();
     world.scale.x = side; world.add(half); half.add(body, foot); scene.add(world);
@@ -173,12 +184,10 @@ export async function createScene(canvas, { onProgress = () => {}, still = false
     const switches = new T.Group(); switches.add(...Object.values(sw), glow); add('switches', switches, 142);
 
     add('top', shape(geometry.top, top), 98, 0, '256');
-    add('topKeys', shape(geometry.top_keys, top), 98, 20, '180'); add('topPalm', shape(geometry.top_palm, palm), 98, -34, '180');
     // The controller board, where it really goes: USB-C to the back
     const pico = new T.Group(); pico.position.set(-75, 66.2, 17); pico.rotation.x = 5 * DEG; pico.add(makeBoard()); add('board', pico, 56, 0, null, body, -46);
     add('bottom', shape(geometry.bottom, bottom), 4, 0, '256');
-    add('bottomKeys', shape(geometry.bottom_keys, bottom), 4, 20, '180'); add('bottomPalm', shape(geometry.bottom_palm, under), 4, -34, '180');
-    for (const ed of ['256', '180']) {
+    const edition = (ed) => {
       const st = head.stand[ed], mini = ed === '180', hinge = new T.Group();
       for (const [x, y] of st.hinges) { const m = shape(geometry.hinge, metal.clone()); m.material.metalness = 0.1; m.material.color.set('#d9a441'); m.position.set(x, y, st.HZ); m.scale.x = x > 0 ? 1 : -1; hinge.add(m); }
       add('hinge' + ed, hinge, -58, 0, ed);
@@ -187,8 +196,13 @@ export async function createScene(canvas, { onProgress = () => {}, still = false
       const low = new T.Group(); low.add(shape(geometry[mini ? 'base_mini' : 'base'], stand));
       for (const [x, y] of st.feet) { const f = new T.Mesh(new T.CylinderGeometry(5, 5, 3, 24).rotateX(Math.PI / 2), rubber); f.position.set(x, y, -3.7); low.add(f); }
       add('base' + ed, low, -132, 0, ed, foot);
-    }
-    return { side, world, half, body, foot, parts, caps, sw, legends, rest, glow, led, down: new Float32Array(38), goal: new Float32Array(38) };
+    };
+    edition('256');
+    const small180 = () => {
+      add('topKeys', shape(geometry.top_keys, top), 98, 20, '180'); add('topPalm', shape(geometry.top_palm, palm), 98, -34, '180');
+      add('bottomKeys', shape(geometry.bottom_keys, bottom), 4, 20, '180'); add('bottomPalm', shape(geometry.bottom_palm, under), 4, -34, '180'); edition('180');
+    };
+    return { side, small180, world, half, body, foot, parts, caps, sw, legends, rest, glow, led, down: new Float32Array(38), goal: new Float32Array(38) };
   });
 
   // ---- One key on its own, 11 times larger, to see how it works
@@ -197,12 +211,12 @@ export async function createScene(canvas, { onProgress = () => {}, still = false
   for (const [name, [mat, , up]] of Object.entries(SWITCH)) { const m = shape(geometry['sw_' + name], mat, name !== 'up'); if (name === 'up') m.renderOrder = 1; piece(name, m, up); }
   {
     const paint = keyMaterial.clone(); paint.onBeforeCompile = keyMaterial.onBeforeCompile; paint.customProgramCacheKey = keyMaterial.customProgramCacheKey; paint.color.copy(GRAPHITE);
-    const t = head.tops[2], g = halves[0].legends.geometry, at = [], uv = [], n = HOME * 169, index = [...g.index.array.slice(HOME * 864, (HOME + 1) * 864)].map((v) => v - n);
+    const t = head.tops[3], g = halves[0].legends.geometry, at = [], uv = [], n = HOME * 169, index = [...g.index.array.slice(HOME * 864, (HOME + 1) * 864)].map((v) => v - n);
     for (let y = 0; y < 13; y++) for (let x = 0; x < 13; x++) at.push(t.x[0] + (t.x[1] - t.x[0]) * x / 12, t.y[0] + (t.y[1] - t.y[0]) * y / 12, t.h[y * 13 + x] + 0.09);
     for (let v = n; v < n + 169; v++) uv.push(g.attributes.uv.getX(v), g.attributes.uv.getY(v));
     const l = new T.BufferGeometry(); l.setAttribute('position', new T.BufferAttribute(new Float32Array(at), 3)); l.setAttribute('uv', new T.BufferAttribute(new Float32Array(uv), 2)); l.setIndex(index);
-    const cap = new T.Group(); cap.add(shape(geometry.cap2, paint), new T.Mesh(l, new T.MeshBasicMaterial({ map: sheetMap, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })));
-    piece('cap', cap, 33);
+    const cap = new T.Group(); cap.add(shape(geometry.cap3, paint), new T.Mesh(l, new T.MeshBasicMaterial({ map: sheetMap, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })));
+    piece('cap', cap, 20);
   }
   { // Turned so that its letter reads from the front
     const e = matrices[HOME].elements, a = Math.atan2(e[1], e[0]); one.rotation.z = Math.round(a / (Math.PI / 2)) * Math.PI / 2;
@@ -221,7 +235,7 @@ export async function createScene(canvas, { onProgress = () => {}, still = false
   const now = { ...goal }, drag = { az: 0, el: 0, goalAz: 0, goalEl: 0 };
   const state = { edition: '256', single: false, mode: 0, light: { mode: 0, brightness: 255, speed: 90, hue: 100, saturation: 255 }, mac: true, touches: [] };
   const keysOf = window.DATA.keys, own = keysOf.map((k) => (k.half === 'left' ? [24, 192, 88] : [255, 150, 60]));
-  let width = 0, height = 0, running = false, last = 0, dirty = true, drawn = false, slow = 16, waits = 0, quality = 1;
+  let width = 0, height = 0, running = false, last = 0, dirty = true, drawn = false, slow = 16, waits = 0, quality = 1, drawnAt = 0;
 
   const TILTED = new T.Vector3();
   function pose() {
@@ -230,7 +244,7 @@ export async function createScene(canvas, { onProgress = () => {}, still = false
     for (const [name, p] of Object.entries(pieces)) p.node.position.z = p.up * open - (name === 'cap' || name === 'stem' ? 3.3 * oneDown : 0);
     // The spring gets shorter from its lower end
     { const k = 1 - 3.3 * oneDown / 7; pieces.spring.node.scale.z = k; pieces.spring.node.position.z += -3.6 * (1 - k); }
-    one.position.z = 92 + 215 * open;
+    one.position.z = 92 + 115 * open;
     for (const h of halves) {
       for (const [name, [, inside]] of Object.entries(SWITCH)) h.sw[name].visible = !inside || open > 0.02;
       h.half.position.x = now.dx; h.half.rotation.z = now.turn * DEG;
@@ -242,7 +256,9 @@ export async function createScene(canvas, { onProgress = () => {}, still = false
         p.node.visible = !p.only || p.only === state.edition;
         const inBody = p.node.parent === h.body;
         p.node.position.set((inBody ? -st.A : 0) + p.x * open, p.y * open, (inBody ? -st.HZ : 0) + p.up * open);
-        if (name.startsWith('prop') && p.node.visible) { const arm = p.node.userData.arm; arm.position.set(px, 0, pz); arm.rotation.y = now.tilt < 0.05 ? 0 : Math.atan2(fz - pz, reach); }
+        if (name.startsWith('prop') && p.node.visible) { const arm = p.node.userData.arm; arm.position.set(px, 0, pz); 
+          // Folded it points outwards (0). In use it leans inwards and down, to its notch in the base. In between it swings where the shell hides it.
+          const use = Math.atan2(pz - fz, -reach) - 2 * Math.PI, k = Math.min(1, now.tilt / 4); arm.rotation.y = use * k * k * (3 - 2 * k); }
       }
     }
     floor.position.z = state.single ? -5.4 : -5.4 - 132 * open;
@@ -266,7 +282,7 @@ export async function createScene(canvas, { onProgress = () => {}, still = false
   function aim() {
     const boxW = Math.max(0.1, now.right - now.left), boxH = Math.max(0.1, now.bottom - now.top), aspect = width / height, tan = Math.tan(camera.fov * DEG / 2);
     const dist = Math.max(now.h / (2 * tan * boxH), now.w / (2 * tan * aspect * boxW)) + now.h * 0.2;
-    const az = (now.az + drag.az) * DEG, el = Math.min(88, Math.max(4, now.el + drag.el)) * DEG;
+    const az = (now.az + drag.az) * DEG, el = Math.min(88, Math.max(state.single === 'one' ? -80 : 4, now.el + drag.el)) * DEG;
     TILTED.set(now.x, now.y, now.z);
     camera.position.set(now.x + dist * Math.sin(az) * Math.cos(el), now.y - dist * Math.cos(az) * Math.cos(el), now.z + dist * Math.sin(el));
     camera.lookAt(TILTED); camera.aspect = aspect;
@@ -293,57 +309,62 @@ export async function createScene(canvas, { onProgress = () => {}, still = false
     });
     return moving;
   }
+  let lit = true;
   function lights(t) {
-    const n = now.night, l = state.light, W = window.DATA.width, H = window.DATA.height;
-    halves.forEach((h, q) => {
-      const tint = h.legends.geometry.attributes.color;
+    const n = now.night, l = state.light, W = window.DATA.width, H = window.DATA.height, on = n > 0.01;
+    if (on || lit) halves.forEach((h) => {
+      const tint = h.legends.geometry.attributes.color, to = tint.array;
       for (let i = 0; i < 38; i++) {
-        const k = keysOf[(h.side > 0 ? 38 : 0) + i];
-        const rgb = n > 0.01 ? window.Effects.colorOf(l, k.led, k.x / W, k.y / H, t, own[keysOf.indexOf(k)], state.touches) : [0, 0, 0];
+        const id = (h.side > 0 ? 38 : 0) + i, k = keysOf[id], rgb = on ? window.Effects.colorOf(l, k.led, k.x / W, k.y / H, t, own[id], state.touches) : [0, 0, 0];
         C.setRGB(rgb[0] / 255, rgb[1] / 255, rgb[2] / 255, T.SRGBColorSpace);
         h.led.ledColor.value[i].set(C.r, C.g, C.b).multiplyScalar(n * 3.4);
         h.glow.setColorAt(i, C.multiplyScalar(n * 1.25 * (1 - now.apart)));
-        const b = 1 * (1 - n) + n * 0.4, r = b + n * rgb[0] / 255, g = b + n * rgb[1] / 255, bl = b + n * rgb[2] / 255;
-        for (let v = i * 169; v < (i + 1) * 169; v++) tint.setXYZ(v, r, g, bl);
+        const b = 1 - n * 0.6, x = b + n * rgb[0] / 255, y = b + n * rgb[1] / 255, z = b + n * rgb[2] / 255;
+        for (let v = i * 507; v < (i + 1) * 507; v += 3) { to[v] = x; to[v + 1] = y; to[v + 2] = z; }
       }
-      h.glow.instanceColor.needsUpdate = true; tint.needsUpdate = true; h.glow.visible = n > 0.01;
+      h.led.ledOn.value = on ? 1 : 0; h.glow.instanceColor.needsUpdate = true; tint.needsUpdate = true; h.glow.visible = on;
     });
+    lit = on;
+    fill.intensity = state.single === 'one' ? 2.2 * Math.min(1, Math.max(0, -(now.el + drag.el) / 25)) : 0;
     lamp.shadow.intensity = 1 - 0.8 * Math.min(1, now.apart * 2);
     lamp.intensity = 2.4 * (1 - n * 0.93); scene.environmentIntensity = (state.single ? 1 : 0.62) * (1 - n * 0.86);
     renderer.toneMappingExposure = 1.02 + n * 0.25;
   }
 
+  // What changes the shadow. The rest only moves the camera.
+  const SHAPE = new Set(['tilt', 'apart', 'dx', 'turn', 'solo']);
+  let stale = true, typing = false;
   const listeners = [];
   function frame(ms) {
     if (!running) return;
     requestAnimationFrame(frame);
     // On a slow computer or phone, draw fewer pixels
-    if (drawn && ms - last < 400) { slow = slow * 0.9 + (ms - last) * 0.1; if (slow > 34 && quality > 0.6 && ++waits > 25) { quality *= 0.8; slow = 20; waits = 0; api.size(); } }
+    if (drawn && ms - last < 400) { slow = slow * 0.9 + (ms - last) * 0.1; if (slow > 34 && quality > 0.6 && ++waits > 12) { quality *= 0.8; slow = 20; waits = 0; api.size(); } }
     drawn = false;
     const dt = Math.min(0.05, (ms - last) / 1000 || 0.016); last = ms;
-    let moving = keysMove(dt), shadows = moving || dirty;
+    const typed = keysMove(dt); let moving = typed, shadows = stale || (!typed && typing) || (typed && !!state.single); typing = typed; // the shadow waits for the keys to rest
     const speed = still ? 1 : 1 - Math.exp(-dt * 5.2);
-    for (const k in goal) { const d = goal[k] - now[k]; if (Math.abs(d) > 1e-3) { now[k] += d * speed; moving = true; } else now[k] = goal[k]; }
-    shadows ||= moving;
+    for (const k in goal) { const d = goal[k] - now[k]; if (Math.abs(d) > 1e-3) { now[k] += d * speed; moving = true; if (SHAPE.has(k)) shadows = true; } else if (d) { now[k] = goal[k]; if (SHAPE.has(k)) shadows = true; } }
     for (const k of ['az', 'el']) { const g = 'goal' + (k === 'az' ? 'Az' : 'El'), d = drag[g] - drag[k]; if (Math.abs(d) > 0.01) { drag[k] += d * Math.min(1, dt * 12); moving = true; } }
     if (moving) dirty = true;
-    if (now.night > 0.01) { dirty = true; const s = ms / 1000; state.touches = state.touches.filter((q) => s - q.t < 1.4); }
+    // The light alone moves at 30 frames per second: the eye does not notice and the battery does
+    if (now.night > 0.01) { if (ms - drawnAt > 30) dirty = true; const s = ms / 1000; state.touches = state.touches.filter((q) => s - q.t < 1.4); }
     if (!dirty) return;
     pose(); aim(); lights(ms / 1000);
     renderer.shadowMap.needsUpdate = shadows;
     renderer.render(scene, camera);
     for (const f of listeners) f();
-    dirty = false; drawn = true;
+    dirty = stale = false; drawn = true; drawnAt = ms;
   }
 
   // ---- What the page can use
   const ray = new T.Raycaster(), P2 = new T.Vector2();
   const api = {
-    set(what) { for (const [k, v] of Object.entries(what)) { if (k in goal) goal[k] = v; else state[k] = v; } dirty = true; },
-    jump() { Object.assign(now, goal); dirty = true; },
+    set(what) { for (const [k, v] of Object.entries(what)) { if (k in goal) goal[k] = v; else if (state[k] !== v) { state[k] = v; stale = true; } } dirty = true; },
+    jump() { Object.assign(now, goal); dirty = stale = true; },
     look(view) { drag.goalAz = drag.goalEl = 0; api.set(view); },
     light(change) { Object.assign(state.light, change); dirty = true; },
-    turn(dx, dy) { drag.goalAz = Math.max(-170, Math.min(170, drag.goalAz - dx * 0.35)); drag.goalEl = Math.max(-40, Math.min(60, drag.goalEl + dy * 0.25)); dirty = true; },
+    turn(dx, dy) { drag.goalAz = Math.max(-170, Math.min(170, drag.goalAz - dx * 0.35)); drag.goalEl = Math.max(state.single === 'one' ? -100 : -40, Math.min(60, drag.goalEl + dy * 0.25)); dirty = true; },
     press(id, down = true, at = performance.now() / 1000) { // id: place in DATA.keys
       const h = halves[id >= 38 ? 0 : 1], k = keysOf[id]; h.goal[id % 38] = down ? 1 : 0; oneGoal = down ? 1 : 0; dirty = true;
       if (down) state.touches.push({ k: k.led, x: k.x / window.DATA.width, y: k.y / window.DATA.height, t: at });
@@ -382,7 +403,13 @@ export async function createScene(canvas, { onProgress = () => {}, still = false
     // Where a part is on the screen, for its label
     where(name, x, y, z) { if (state.single) { const v = (state.single === 'board' ? plate.children[0] : pieces[name].node).localToWorld(new T.Vector3(x, y, z)).project(camera); return [(v.x + 1) / 2 * width, (1 - v.y) / 2 * height]; } const h = halves[0], p = h.parts[name] || h.parts[name + state.edition]; const v = new T.Vector3(x, y, z); p.node.localToWorld(v); v.project(camera); return [(v.x + 1) / 2 * width, (1 - v.y) / 2 * height]; },
     each(f) { listeners.push(f); },
-    size() { const r = canvas.getBoundingClientRect(); if (!r.width) return; width = r.width; height = r.height; renderer.setPixelRatio(Math.min(window.matchMedia('(hover: none)').matches ? 1.75 : 2, window.devicePixelRatio || 1) * quality); renderer.setSize(width, height, false); dirty = true; },
+    size() {
+      const r = canvas.getBoundingClientRect(); if (!r.width) return; width = r.width; height = r.height;
+      // Never more than so many pixels, whatever the screen
+      renderer.setPixelRatio(Math.min(small ? 1.75 : 2, window.devicePixelRatio || 1, Math.sqrt((small ? 1.3e6 : 3e6) / (width * height))) * quality); renderer.setSize(width, height, false); dirty = true;
+    },
+    // The 180 mm edition is only fetched when it is asked for
+    small180() { return api.waiting ??= readModel('model-180.bin').then((m) => { Object.assign(geometry, m.geometry); for (const h of halves) h.small180(); dirty = stale = true; }); },
     run(on) { if (on === running) return; running = on; if (on) { last = performance.now(); dirty = true; requestAnimationFrame(frame); } },
     get goal() { return { ...goal }; },
     get edition() { return state.edition; },

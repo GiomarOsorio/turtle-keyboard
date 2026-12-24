@@ -15,6 +15,8 @@
 <meta name="theme-color" content="#1d4a38">
 <link rel="icon" href="program/icon.png">
 <link rel="stylesheet" href="style.css">
+<link rel="preload" href="fonts/FiraSans-Regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/FiraSans-Medium.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="modulepreload" href="scene.js">
 <link rel="modulepreload" href="lib/three.js">
 <link rel="preload" href="model.bin" as="fetch" crossorigin>
@@ -51,7 +53,7 @@
     <div class="copy">
       <h2 data-t="why.h">A flat board makes your arms bend</h2>
       <p data-t="why.1">On a one-piece keyboard your hands meet in the middle, so your wrists turn outwards. Your palms roll face down and stay there for hours.</p>
-      <p data-t="why.2">Those postures load two nerves of your hands: the median, at the wrist, and the ulnar, at the elbow. This keyboard exists so that wrists and forearms bend as little as possible.</p>
+      <p class="more" data-t="why.2">Those postures load two nerves of your hands: the median, at the wrist, and the ulnar, at the elbow. This keyboard exists so that wrists and forearms bend as little as possible.</p>
       <div class="keys" role="group" data-t-label="why.group" aria-label="Position of the halves" id="posture"><button type="button" class="key" data-v="flat" aria-pressed="true" data-t="why.flat">One piece</button><button type="button" class="key" data-v="turtle" aria-pressed="false" data-t="why.turtle">Two halves</button></div>
       <p class="read"><b id="wrist">11°</b> <span data-t="why.read">that each wrist turns outwards in this drawing. The orange line is the forearm and the white one, the hand.</span></p>
       <p class="fine"><span data-t="why.fine">It is a drawing, not a measurement. In a study, split keyboards went from about 12° to within 5° of straight.</span> <a href="https://pubmed.ncbi.nlm.nih.gov/10774127/">Marklin 1999</a></p>
@@ -80,7 +82,7 @@
   <section id="light" class="night" data-scene="light">
     <div class="copy">
       <h2 data-t="light.h">Light that follows your hands</h2>
-      <p data-t="light.1">There is a light under each of the 76 keys and 20 ways to move it. Press some keys. Copy and Cut also tell you which computer you are on: white on Mac, orange on Linux.</p>
+      <p class="more" data-t="light.1">There is a light under each of the 76 keys and 20 ways to move it. Press some keys. Copy and Cut also tell you which computer you are on: white on Mac, orange on Linux.</p>
       <div class="keys" role="group" data-t-label="light.group" aria-label="Lighting" id="modes"></div>
       <label class="slide"><span data-t="light.color">Color</span><input type="range" id="hue" min="0" max="255" value="104"></label>
     </div>
@@ -89,10 +91,11 @@
   <section id="inside" data-scene="inside">
     <div class="copy">
       <h2 data-t="inside.h">Take it apart</h2>
-      <p data-t="inside.1">The shell is hollow and closes with screws. The switches snap in and are replaced without soldering, and one small board runs each half.</p>
+      <p class="more" data-t="inside.1">The shell is hollow and closes with screws. The switches snap in and are replaced without soldering, and one small board runs each half.</p>
       <div class="keys" role="group" data-t-label="inside.view" aria-label="What is shown" id="sees"><button type="button" class="key" data-v="half" aria-pressed="true" data-t="inside.half">One half</button><button type="button" class="key" data-v="one" aria-pressed="false" data-t="inside.one">One key</button><button type="button" class="key" data-v="board" aria-pressed="false" data-t="inside.board">The board</button></div>
       <label class="slide"><span data-t="inside.slide">Separate the parts</span><input type="range" id="apart" min="0" max="100" value="100"></label>
       <div class="keys" role="group" data-t-label="inside.group" aria-label="Edition" id="editions"><button type="button" class="key" data-v="256" aria-pressed="true" data-t="inside.big">256 mm bed</button><button type="button" class="key" data-v="180" aria-pressed="false" data-t="inside.small">180 mm bed</button></div>
+      <div class="keys"><button type="button" class="key" id="under" aria-pressed="false" data-t="inside.under" hidden>See it from below</button></div>
       <p class="read" id="editionText" aria-live="polite"></p>
     </div>
   </section>
@@ -106,7 +109,7 @@
       <p data-t="app.2">You need Chrome, Edge or Opera on a computer. No keyboard yet? <a href="program/#demo">Open the demo</a>.</p>
       <p class="acts"><a class="key go" href="program/" data-t="open">Open the app</a> <a href="https://github.com/GiomarOsorio/turtle-keyboard/releases/latest" data-t="app.install">Install it on Mac, Windows or Linux</a></p>
     </div>
-    <img id="appShot" src="app-en.jpg" width="1240" height="800" loading="lazy" alt="Turtle Config, with the keyboard, its layers and the letters of several languages" data-t-alt="app.alt">
+    <img id="appShot" src="app-en.webp" width="1240" height="800" loading="lazy" alt="Turtle Config, with the keyboard, its layers and the letters of several languages" data-t-alt="app.alt">
   </div>
 </section>
 
