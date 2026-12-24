@@ -45,7 +45,7 @@ abre sin internet, y se puede instalar desde la barra de direcciones. `dist/web`
 navegador también necesita `59-turtle.rules`.
 
 Para publicar una versión: cámbiala en `package.json` y crea en GitHub un release con una etiqueta del mismo número,
-como `v0.6.3`. Los instaladores se agregan solos en unos 10 minutos, si pasan las pruebas.
+como `v0.6.4`. Los instaladores se agregan solos en unos 10 minutos, si pasan las pruebas.
 
 ## Pruebas
 

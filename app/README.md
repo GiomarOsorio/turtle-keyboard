@@ -44,7 +44,7 @@ opens without internet, and it can be installed from the address bar. `dist/web`
 browser needs `59-turtle.rules` too.
 
 To publish a version: change it in `package.json` and create a release on GitHub with a tag of the same number, such as
-`v0.6.3`. The installers are added by themselves in about 10 minutes, if the tests pass.
+`v0.6.4`. The installers are added by themselves in about 10 minutes, if the tests pass.
 
 ## Tests
 

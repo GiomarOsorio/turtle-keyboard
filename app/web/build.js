@@ -12,6 +12,7 @@ function program(out) {
   fs.cpSync(from('src'), out, { recursive: true });
   for (const [file, name] of [['build/icon.png', 'icon.png'], ['59-turtle.rules', '59-turtle.rules'], ['web/register.js', 'register.js'], ['web/manifest.webmanifest', 'manifest.webmanifest']]) fs.copyFileSync(from(file), to(name));
   const page = read(out, 'index.html')
+    .replace('<a id="home">', '<a id="home" href="../">')
     .replace('</head>', '<meta name="description" content="Change the keys, macros, lighting and colors of the Turtle Keyboard">\n<link rel="icon" href="icon.png">\n<link rel="manifest" href="manifest.webmanifest">\n</head>')
     .replace('</body>', '<script defer src="register.js"></script>\n</body>');
   fs.writeFileSync(to('index.html'), page);

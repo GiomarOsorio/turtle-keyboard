@@ -38,6 +38,7 @@ ui('finds the keyboard, loses it and finds it again', { plugged: false }, async 
   await page.evaluate(() => { window.turtle.silent = true; }); await page.waitForTimeout(3800); // polling errors stay quiet
   assert.equal(await page.isHidden('#notice'), true);
 });
+ui('the title is only a link on the web', {}, async (page) => { assert.equal(await page.getAttribute('#home', 'href'), null); });
 ui('the settings without a keyboard still offer theme and language', { plugged: false }, async (page) => {
   await status(page, 'No keyboard'); await view(page, 3);
   await page.click('[data-theme="dark"]'); assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), 'dark');
@@ -367,6 +368,7 @@ ui('web: the page of the keyboard speaks both languages, fits everywhere and lea
   assert.equal(await page.evaluate(() => [...document.scripts].every((s) => s.defer || s.type === 'module')), true);
   await page.goto(new URL('/es/', page.url()).href); await page.waitForURL(/\?lang=es$/); await page.waitForSelector('html[lang=es]');
   await page.click('header .go'); await status(page, 'Connected to Linux');
+  await page.click('#home'); await page.waitForSelector('#top'); assert.equal(new URL(page.url()).pathname, '/');
 });
 ui('web: the live keyboard answers to the page and to your own keyboard', calm, async (page) => {
   await atPage(page); const now = (k) => page.evaluate((key) => window.turtle[key] ?? window.turtle.goal[key], k);
