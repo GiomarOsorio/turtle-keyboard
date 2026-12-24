@@ -33,7 +33,8 @@ npm start        # with the keyboard
 npm run dist     # builds the installer in dist/
 ```
 
-To publish a version: change it in `package.json` and push a tag with the same number, such as `v0.3.0`.
+To publish a version: change it in `package.json` and create a release on GitHub with a tag of the same number, such as
+`v0.3.0`. The installers are added by themselves in about 10 minutes, if the tests pass.
 
 ## Tests
 

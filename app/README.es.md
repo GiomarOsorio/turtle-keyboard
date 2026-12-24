@@ -33,7 +33,8 @@ npm start        # con el teclado
 npm run dist     # arma el instalador en dist/
 ```
 
-Para publicar una versión: cámbiala en `package.json` y sube una etiqueta con el mismo número, como `v0.3.0`.
+Para publicar una versión: cámbiala en `package.json` y crea en GitHub un release con una etiqueta del mismo número,
+como `v0.3.0`. Los instaladores se agregan solos en unos 10 minutos, si pasan las pruebas.
 
 ## Pruebas
 

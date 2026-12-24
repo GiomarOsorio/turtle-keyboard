@@ -82,10 +82,12 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
-      - name: Create the release
+      - name: Create the release, or complete the one created by hand
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           [ "v$(jq -r .version package.json)" = "$GITHUB_REF_NAME" ] || { echo 'The tag is not the version of package.json'; exit 1; }
           gh run download "$GITHUB_RUN_ID" --dir installers
-          gh release create "$GITHUB_REF_NAME" installers/*/*.dmg installers/*/*.AppImage 59-turtle.rules --verify-tag --title "Turtle Config $GITHUB_REF_NAME" --notes-file release-notes.md
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --verify-tag --title "Turtle Config $GITHUB_REF_NAME" --notes-file release-notes.md
+          gh release edit "$GITHUB_REF_NAME" --notes-file release-notes.md # when it was created by hand
+          gh release upload "$GITHUB_REF_NAME" installers/*/*.dmg installers/*/*.AppImage 59-turtle.rules --clobber
