@@ -66,3 +66,4 @@ jobs:
             app/dist/*.dmg
             app/dist/*.AppImage
           if-no-files-found: error
+          retention-days: 7
