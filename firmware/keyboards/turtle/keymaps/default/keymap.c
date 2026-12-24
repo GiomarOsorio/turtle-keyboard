@@ -117,9 +117,9 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
 // clang-format on
 
 // What each key gives with Shift when it is not the usual English one.
-#define SHIFT_GIVES_IF(layers, base, result, when)                                \
+#define SHIFT_GIVES_IF(on_layers, base, result, when)                                \
     &(const key_override_t) {                                               \
-        .trigger_mods = MOD_MASK_SHIFT, .layers = (layers), .suppressed_mods = MOD_MASK_SHIFT, \
+        .trigger_mods = MOD_MASK_SHIFT, .layers = (on_layers), .suppressed_mods = MOD_MASK_SHIFT, \
         .options = ko_option_activation_trigger_down | ko_option_no_reregister_trigger, \
         .negative_mod_mask = 0, .custom_action = NULL, .context = NULL,     \
         .trigger = (base), .replacement = (result), .enabled = (when)          \
