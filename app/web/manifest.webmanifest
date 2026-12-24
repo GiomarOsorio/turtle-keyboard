@@ -1,0 +1,11 @@
+{
+  "name": "Turtle Config",
+  "short_name": "Turtle",
+  "description": "Change the keys, lighting and colors of the Turtle Keyboard",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#cfd9d2",
+  "theme_color": "#cfd9d2",
+  "icons": [{ "src": "icon.png", "sizes": "1024x1024", "type": "image/png" }]
+}

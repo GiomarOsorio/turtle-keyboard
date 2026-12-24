@@ -235,6 +235,7 @@
 
   // ---------------------------------------------------------------- my languages
   const myLangs = () => DATA.languages.filter((l) => e.langs.includes(l.name));
+  const WEB = location.protocol !== 'file:'; // the same code runs in the desktop app and in the browser
   const ON_WINDOWS = navigator.platform.startsWith('Win'); // the keyboard only tells whether it is on a Mac
   const TRICKY = ['<', '>', '|', '\\', '@', '#', '{', '}', '[', ']', '~', '^', '`']; // the ones that layouts move around the most
   const codeOf = (symbol) => DATA.codes.find((c) => c[1] === symbol && c[4] === 'q.symbols')[0];
@@ -446,9 +447,10 @@
       if (e.view === 'settings') return p.append(h('div', { class: 'settings' }, appearancePicker().map((x) => h('div', {}, x))));
       const searching = e.phase === 'searching', bad = e.phase === 'error';
       return p.append(h('div', { class: 'empty' }, h('h2', {}, tx(searching ? 'v.searching' : bad ? 'v.error' : 'v.none')),
-        h('p', {}, bad ? e.error : tx('v.noneText')),
-        bad && navigator.platform.startsWith('Linux') ? h('p', {}, tx('v.permission')) : null,
-        searching ? null : h('div', { class: 'row' }, button(tx('v.again'), connect, 'primary', { id: 'again' }), button(tx('v.tryDemo'), useDemo, '', { id: 'tryDemo' }))));
+        h('p', {}, bad ? e.error : tx(!WEB ? 'v.noneText' : navigator.hid ? 'v.webText' : 'v.browser')),
+        bad && navigator.platform.startsWith('Linux') ? h('p', {}, tx('v.permission'), WEB ? h('a', { href: '59-turtle.rules', download: '59-turtle.rules' }, ' 59-turtle.rules') : null) : null,
+        searching ? null : h('div', { class: 'row' }, !WEB ? button(tx('v.again'), connect, 'primary', { id: 'again' }) : navigator.hid ? button(tx('v.connect'), async () => { await window.Turtle.choose(); connect(); }, 'primary', { id: 'connect' }) : null,
+          button(tx('v.tryDemo'), useDemo, '', { id: 'tryDemo' }))));
     }
     ({ keys: keysPanel, light: lightPanel, colors: colorsPanel, settings: settingsPanel })[e.view](p);
     [...p.querySelectorAll('.options, .groups')].forEach((n, i) => { n.scrollTop = before[i] || 0; });

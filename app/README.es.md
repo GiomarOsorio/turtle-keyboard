@@ -34,7 +34,13 @@ npm install
 npm run demo     # sin teclado
 npm start        # con el teclado
 npm run dist     # arma el instalador en dist/
+npm run web      # arma la versión web en dist/web
 ```
+
+La versión web es la misma app, con todo lo que hace, en Chrome, Edge u Opera en una computadora. Firefox y Safari no pueden hablar
+con teclados: ahí solo queda la demostración. El navegador te pide elegir el teclado la primera vez. Después de una visita también
+abre sin internet, y se puede instalar desde la barra de direcciones. Pon `dist/web` en cualquier servidor con https. En Linux el
+navegador también necesita `59-turtle.rules`.
 
 Para publicar una versión: cámbiala en `package.json` y crea en GitHub un release con una etiqueta del mismo número,
 como `v0.4.0`. Los instaladores se agregan solos en unos 10 minutos, si pasan las pruebas.
@@ -44,7 +50,7 @@ como `v0.4.0`. Los instaladores se agregan solos en unos 10 minutos, si pasan la
 | Comando | Qué revisa |
 |---|---|
 | `npm test` | El código sin ventana. Falla por debajo del 100 % de líneas, ramas y funciones |
-| `npm run test:ui` | La interfaz en Chromium con un teclado simulado. Falla por debajo del 100 % de `app.js`. La primera vez: `npx playwright install chromium` |
+| `npm run test:ui` | La interfaz y la versión web en Chromium con un teclado simulado. Falla por debajo del 100 % de `app.js`. La primera vez: `npx playwright install chromium` |
 | `npm run test:e2e` | La app real: una sesión completa, y que la página no pueda llegar a tu computador ni a internet |
 
 GitHub las corre todas con cada cambio a la app, y la última sobre la app empaquetada para Mac, Windows y Linux. También prueba el firmware en un
@@ -58,7 +64,7 @@ Deja los `{nombres}` como están. En `"Corto|Largo"`, lo corto va en la tecla. `
 
 ## Archivos
 
-`main.js` abre la ventana. `src/keyboard.js` habla con el teclado (protocolo de VIA, más el canal 0 para las capas y los colores por tecla,
+`main.js` abre la ventana. `web/` tiene lo que solo necesita la versión web. `src/keyboard.js` habla con el teclado (protocolo de VIA, más el canal 0 para las capas y los colores por tecla,
 descrito en `turtle.c`).
 `src/data.js` tiene la posición de las teclas, sus códigos y las distribuciones de computadora, generados desde el modelo 3D, el
 firmware y XKB.

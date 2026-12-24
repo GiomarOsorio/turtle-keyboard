@@ -1,6 +1,7 @@
 # Tests the app and, only if everything passes, builds and tries the installers for Mac (.dmg), Windows (.exe) and
 # Linux (.AppImage).
-# A tag with the version of the app, such as v0.4.0, also publishes them on the Releases page.
+# A tag with the version of the app, such as v0.4.0, also publishes them, and the web version, on the
+# Releases page.
 name: App
 on:
   push:
@@ -41,6 +42,14 @@ jobs:
       - run: npm install --ignore-scripts
       - run: npx playwright install --with-deps chromium
       - run: npm run test:ui
+      - name: Pack the web version, which has just been tested
+        run: npm run web && cd dist/web && zip -qrX "../Turtle-Config-$(jq -r .version ../../package.json)-web.zip" .
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: turtle-config-web
+          path: app/dist/*-web.zip
+          if-no-files-found: error
+          retention-days: 7
   package:
     name: Installer and end-to-end tests
     needs: [unit, ui]
@@ -93,4 +102,4 @@ jobs:
           gh run download "$GITHUB_RUN_ID" --dir installers
           gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --verify-tag --title "Turtle Config $GITHUB_REF_NAME" --notes-file release-notes.md
           gh release edit "$GITHUB_REF_NAME" --notes-file release-notes.md # when it was created by hand
-          gh release upload "$GITHUB_REF_NAME" installers/*/*.dmg installers/*/*.AppImage installers/*/*.exe 59-turtle.rules --clobber
+          gh release upload "$GITHUB_REF_NAME" installers/*/*.dmg installers/*/*.AppImage installers/*/*.exe installers/*/*-web.zip 59-turtle.rules --clobber

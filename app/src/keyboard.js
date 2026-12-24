@@ -148,6 +148,9 @@
 
   const isTurtle = (d) => d.vendorId === VID && d.productId === PID && d.collections.some((c) => c.usagePage === PAGE && c.usage === USAGE);
 
+  // Only the web version needs it: browsers make you choose the keyboard once. It has to be called from a click.
+  const choose = () => root.navigator.hid.requestDevice({ filters: [{ vendorId: VID, productId: PID, usagePage: PAGE, usage: USAGE }] });
+
   async function search() {
     if (!root.navigator || !root.navigator.hid) return null;
     const device = (await root.navigator.hid.getDevices()).find(isTurtle);
@@ -259,7 +262,7 @@
     return { ...d, shift: override[code] !== undefined ? describe(override[code]).text : d.shift };
   }
 
-  const api = { Keyboard, DemoLink, KeyboardError, search, isTurtle, describe, legend, layerName, layerCodes, useLayers, opens, isMine, cutName, factoryPlaces, ANY, UNIVERSAL, FN, PLACES, FREE, ROWS, COLUMNS, LEDS };
+  const api = { Keyboard, DemoLink, KeyboardError, search, choose, isTurtle, describe, legend, layerName, layerCodes, useLayers, opens, isMine, cutName, factoryPlaces, ANY, UNIVERSAL, FN, PLACES, FREE, ROWS, COLUMNS, LEDS };
   root.Turtle = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof window !== 'undefined' ? Object.assign(window, { DATA: typeof DATA !== 'undefined' ? DATA : undefined }) : globalThis);

@@ -33,7 +33,13 @@ npm install
 npm run demo     # no keyboard needed
 npm start        # with the keyboard
 npm run dist     # builds the installer in dist/
+npm run web      # builds the web version in dist/web
 ```
+
+The web version is the same app, with everything it does, in Chrome, Edge or Opera on a computer. Firefox and Safari cannot talk
+to keyboards: there it only has the demo. The browser asks you to choose the keyboard the first time. After one visit it also
+opens without internet, and it can be installed from the address bar. Put `dist/web` on any server with https. On Linux the
+browser needs `59-turtle.rules` too.
 
 To publish a version: change it in `package.json` and create a release on GitHub with a tag of the same number, such as
 `v0.4.0`. The installers are added by themselves in about 10 minutes, if the tests pass.
@@ -43,7 +49,7 @@ To publish a version: change it in `package.json` and create a release on GitHub
 | Command | What it checks |
 |---|---|
 | `npm test` | The code without a window. Fails below 100% of lines, branches and functions |
-| `npm run test:ui` | The interface in Chromium with a simulated keyboard. Fails below 100% of `app.js`. The first time: `npx playwright install chromium` |
+| `npm run test:ui` | The interface and the web version in Chromium with a simulated keyboard. Fails below 100% of `app.js`. The first time: `npx playwright install chromium` |
 | `npm run test:e2e` | The real app: a full session, and that a page can not reach your computer or the internet |
 
 GitHub runs them all on every change to the app, and the last one on the app packaged for Mac, Windows and Linux. It also tests the firmware in a
@@ -57,6 +63,6 @@ Keep `{names}` as they are. In `"Short|Long"`, the short part goes on the key. `
 
 ## Files
 
-`main.js` opens the window. `src/keyboard.js` talks to the keyboard (VIA protocol, plus channel 0 for layers and per-key colors, described in
+`main.js` opens the window. `web/` holds what only the web version needs. `src/keyboard.js` talks to the keyboard (VIA protocol, plus channel 0 for layers and per-key colors, described in
 `turtle.c`).
 `src/data.js` holds the key positions, key codes and computer layouts, generated from the 3D model, the firmware and XKB.

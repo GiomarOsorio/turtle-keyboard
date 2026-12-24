@@ -1,14 +1,17 @@
 // Opens the interface in Chromium with a fake Turtle behind WebHID, and measures the coverage of src/app.js.
 const path = require('node:path');
 const fs = require('node:fs');
+const http = require('node:http');
+const os = require('node:os');
 const { chromium } = require('playwright');
+const build = require('../../web/build.js');
 
 const SRC = path.join(__dirname, '../../src'), INDEX = 'file://' + path.join(SRC, 'index.html'), APP = path.join(SRC, 'app.js');
 
 // Runs inside the page, before the app. window.turtle controls the fake device.
 function fakeHid() {
   let device = null;
-  const state = window.turtle = { present: false, openError: null, silent: false, sim: null };
+  const state = window.turtle = { present: false, openError: null, silent: false, sim: null, offered: false };
   class Device extends EventTarget {
     constructor() { super(); this.vendorId = 0xFEED; this.productId = 0x7654; this.collections = [{ usagePage: 0xFF60, usage: 0x61 }]; this.opened = false; }
     async open() { if (state.openError) throw new Error(state.openError); this.opened = true; }
@@ -21,7 +24,8 @@ function fakeHid() {
       await state.sim.send(new Uint8Array(bytes));
     }
   }
-  const hid = Object.assign(new EventTarget(), { getDevices: async () => (state.present ? [device ||= new Device()] : []) });
+  const hid = Object.assign(new EventTarget(), { getDevices: async () => (state.present ? [device ||= new Device()] : []),
+    requestDevice: async () => { if (!state.offered) return []; state.present = true; return hid.getDevices(); } });
   Object.defineProperty(navigator, 'hid', { value: hid, configurable: true });
   const fire = (type, d) => hid.dispatchEvent(Object.assign(new Event(type), { device: d }));
   state.plug = () => { state.present = true; device = new Device(); fire('connect', device); };
@@ -29,20 +33,35 @@ function fakeHid() {
   state.foreign = (type) => fire(type, { vendorId: 1, productId: 1, collections: [] });
 }
 
+// The web version, built and served as in production: http, not files.
+const TYPES = { html: 'text/html', js: 'text/javascript', css: 'text/css', png: 'image/png', ttf: 'font/ttf', webmanifest: 'application/manifest+json' };
+let site;
+async function web() {
+  if (site) return site;
+  const dir = build(fs.mkdtempSync(path.join(os.tmpdir(), 'turtle-web-')));
+  const server = http.createServer((req, res) => {
+    const name = path.normalize(new URL(req.url, 'http://x').pathname).replace(/\/$/, '/index.html');
+    fs.readFile(path.join(dir, name), (error, data) => { res.writeHead(error ? 404 : 200, { 'Content-Type': TYPES[name.split('.').pop()] || 'text/plain' }); res.end(data); });
+  });
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  return site = { url: `http://127.0.0.1:${server.address().port}/`, dir, close: () => { server.closeAllConnections(); server.close(); fs.rmSync(dir, { recursive: true, force: true }); } };
+}
+
 let browser;
 const source = fs.readFileSync(APP, 'utf8'), hit = new Uint8Array(source.length);
 
-async function open({ hash = '', init, plugged = true, hid = true, ...options } = {}) {
+async function open({ hash = '', init, plugged = true, hid = true, onWeb = false, ...options } = {}) {
   browser ||= await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME, args: ['--no-sandbox'] } : {});
   const context = await browser.newContext({ viewport: { width: 1240, height: 800 }, locale: 'en-US', colorScheme: 'light', ...options });
   if (hid) await context.addInitScript(fakeHid);
   if (hid && plugged) await context.addInitScript(() => { window.turtle.present = true; });
   if (init) await context.addInitScript(init);
+  const start = onWeb ? (await web()).url : INDEX;
   const page = await context.newPage(), errors = [], requests = [];
   page.on('pageerror', (e) => errors.push(String(e))); page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
-  page.on('request', (r) => { if (!/^(file|blob|data):/.test(r.url())) requests.push(r.url()); });
+  page.on('request', (r) => { if (!/^(file|blob|data):/.test(r.url()) && !(onWeb && r.url().startsWith(start))) requests.push(r.url()); });
   await page.coverage.startJSCoverage({ resetOnNavigation: false });
-  await page.goto(INDEX + hash);
+  await page.goto(start + hash);
   return Object.assign(page, {
     errors, requests,
     key: (name) => page.locator(`.key[aria-label="${name}"]`).first(),
@@ -53,7 +72,7 @@ async function open({ hash = '', init, plugged = true, hid = true, ...options } 
 }
 // V8 gives nested ranges: the inner one decides. A character counts if any run went through it.
 function mark(entries) {
-  for (const entry of entries.filter((e) => e.url.endsWith('/src/app.js'))) {
+  for (const entry of entries.filter((e) => e.url.endsWith('/app.js'))) {
     const count = new Uint32Array(source.length).fill(1);
     for (const f of entry.functions) for (const r of f.ranges) count.fill(r.count, r.startOffset, r.endOffset);
     count.forEach((c, i) => { if (c) hit[i] = 1; });
@@ -72,6 +91,6 @@ function uncovered() {
   return out;
 }
 const percent = () => { let all = 0, done = 0; for (let i = 0; i < source.length; i++) if (/\S/.test(source[i])) { all++; done += hit[i]; } return 100 * done / all; };
-const close = async () => { if (browser) await browser.close(); browser = null; };
+const close = async () => { if (browser) await browser.close(); if (site) site.close(); browser = site = null; };
 
-module.exports = { open, close, uncovered, percent };
+module.exports = { open, close, web, uncovered, percent };

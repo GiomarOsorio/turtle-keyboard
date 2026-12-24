@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { open, close, uncovered, percent } = require('./browser.js');
+const { open, close, web, uncovered, percent } = require('./browser.js');
 const DATA = require('../../src/data.js');
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'turtle-'));
@@ -287,6 +287,37 @@ ui('every language fits, in small and normal windows', { hash: '#demo', plugged:
   }
 });
 
+// ---- The web version ----
+ui('web: you choose the keyboard once, and then it is found by itself', { onWeb: true, plugged: false }, async (page) => {
+  await status(page, 'No keyboard'); assert.match(await page.innerText('#panel'), /choose the Turtle in the list/); assert.equal(await page.locator('#again').count(), 0);
+  await page.click('#connect'); await status(page, 'No keyboard'); // the list was closed without choosing
+  await page.evaluate(() => { window.turtle.offered = true; }); await page.click('#connect'); await status(page, 'Connected to Linux');
+  await page.key('U').click(); await page.click('[data-group="q.letters"]'); await page.click('.options >> text="Z"'); await keyIs(page, 0, U, 0x1D);
+  await page.evaluate(() => window.turtle.unplug()); await page.waitForSelector('#connect'); await page.evaluate(() => window.turtle.plug()); await status(page, 'Connected to Linux');
+});
+ui('web: a browser that cannot talk to keyboards says so, and has the demo', { onWeb: true, hid: false, init: () => { Object.defineProperty(navigator, 'hid', { value: undefined, configurable: true }); } }, async (page) => {
+  await page.waitForSelector('text=This browser cannot talk to keyboards'); assert.equal(await page.locator('#connect').count(), 0);
+  await page.click('#tryDemo'); await status(page, 'Demo, Mac');
+});
+ui('web: on Linux the permission can be downloaded', { onWeb: true, init: `window.turtle.openError = 'denied'; Object.defineProperty(navigator, 'platform', { value: 'Linux x86_64' });` }, async (page) => {
+  const [file] = await Promise.all([page.waitForEvent('download'), page.click('a[download]')]);
+  assert.equal(file.suggestedFilename(), '59-turtle.rules'); assert.match(fs.readFileSync(await file.path(), 'utf8'), /uaccess/);
+});
+ui('web: opens without internet, and a new version replaces the old copy', { onWeb: true }, async (page) => {
+  await status(page, 'Connected to Linux'); await page.evaluate(() => navigator.serviceWorker.ready); await until(page, () => navigator.serviceWorker.controller);
+  const copies = () => page.evaluate(() => caches.keys()), [old] = await copies(); assert.equal((await copies()).length, 1);
+  const { dir } = await web(), files = fs.readdirSync(dir, { recursive: true, withFileTypes: true }).filter((f) => f.isFile()).length;
+  assert.equal(await page.evaluate(async (n) => (await (await caches.open(n)).keys()).length, old), files - 1); // all of them but sw.js
+  await page.context().setOffline(true); await page.reloadCounted(); await status(page, 'Connected to Linux'); await page.context().setOffline(false);
+  assert.equal(await page.evaluate(() => document.fonts.check('500 20px Fira')), true);
+  const sw = path.join(dir, 'sw.js'), text = fs.readFileSync(sw, 'utf8'); fs.writeFileSync(sw, text.replace(old, 'newer'));
+  try { await page.evaluate(async () => { await (await navigator.serviceWorker.ready).update(); }); await until(page, async () => (await caches.keys()).join() === 'newer'); } finally { fs.writeFileSync(sw, text); }
+});
+ui('web: it can be installed', { onWeb: true }, async (page) => {
+  await status(page, 'Connected to Linux');
+  const { icons, start_url: start } = await page.evaluate(async () => (await fetch(document.querySelector('link[rel=manifest]').href)).json());
+  assert.equal(start, './'); assert.deepEqual(await page.evaluate(async (src) => { const i = new Image(); i.src = src; await i.decode(); return `${i.width}x${i.height}`; }, icons[0].src), icons[0].sizes);
+});
 test('100% of app.js is covered', () => {
   const left = uncovered();
   console.log(`# app.js coverage: ${percent().toFixed(2)}%`);

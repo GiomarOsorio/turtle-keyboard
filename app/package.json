@@ -13,7 +13,8 @@
     "test": "node --test --experimental-test-coverage --test-coverage-include=src/*.js --test-coverage-include=main.js --test-coverage-lines=100 --test-coverage-branches=100 --test-coverage-functions=100 test/unit/*.test.js",
     "test:ui": "node --test test/ui/app.test.js",
     "test:e2e": "node --test test/e2e/app.test.js",
-    "dist": "electron-builder --publish never"
+    "dist": "electron-builder --publish never",
+    "web": "node web/build.js"
   },
   "devDependencies": {
     "electron": "45.8.2",

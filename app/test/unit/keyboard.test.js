@@ -133,6 +133,10 @@ test('hid: finds only the Turtle, talks to it and closes it', async () => {
   const again = new FakeDevice({ opened: true, open: async () => { throw new Error('must not open twice'); }, close: async () => { throw new Error('gone'); } });
   await (await withHid({ getDevices: async () => [again] }, T.search)).close(); // an unplugged device must not throw
 });
+test('hid: the browser only offers the Turtle to choose', async () => {
+  let asked; await withHid({ requestDevice: async (o) => { asked = o; return []; } }, T.choose);
+  assert.deepEqual(asked, { filters: [{ vendorId: 0xFEED, productId: 0x7654, usagePage: 0xFF60, usage: 0x61 }] });
+});
 test('the Linux permission is for the same keyboard that the app looks for', () => {
   const rule = fs.readFileSync(path.join(__dirname, '../../59-turtle.rules'), 'utf8').split('\n').filter((l) => l && !l.startsWith('#'));
   assert.equal(rule.length, 1); const id = (k) => parseInt(rule[0].match(new RegExp(`ATTRS\\{${k}\\}=="(\\w{4})"`))[1], 16);
