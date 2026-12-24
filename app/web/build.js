@@ -3,9 +3,6 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { createHash } = require('node:crypto');
-const I18n = require('../src/i18n.js');
-const DATA = require('../src/data.js');
-const { legend } = require('../src/keyboard.js');
 
 const APP = path.join(__dirname, '..');
 const read = (...p) => fs.readFileSync(path.join(...p), 'utf8');
@@ -26,25 +23,10 @@ function program(out) {
   fs.writeFileSync(to('sw.js'), read(APP, 'web/sw.js').replace('{version}', hash.digest('hex').slice(0, 16)).replace('[/* files */]', JSON.stringify(list)));
 }
 
-// The drawing of the keyboard, with the Dvorak layer.
-function drawing(label) {
-  const escape = (s) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`), rect = (cls, k, grow, y) => `<rect class="${cls}" x="${-(k.w + grow) / 2}" y="${y - (k.h + grow) / 2}" width="${k.w + grow}" height="${k.h + grow}" rx="3.5"/>`;
-  const key = (k) => {
-    const { text } = legend(DATA.factory[0][k.f * 7 + k.c], 0), cut = text.lastIndexOf(' '), lines = text.length > 5 && cut > 0 ? [text.slice(0, cut), text.slice(cut + 1)] : [text];
-    const longest = Math.max(...lines.map((l) => l.length)), size = longest === 1 ? 8 : Math.min(6, (k.w - 2) / (longest * 0.58));
-    return `<g transform="translate(${k.x} ${k.y}) rotate(${k.a})">${rect('socket', k, 2.8, 0)}${rect('side', k, 0, 0)}${rect('key', k, -1.6, -0.9)}${lines.map((l, i) => `<text y="${(size * 0.35 - 0.9 + (i - (lines.length - 1) / 2) * size * 1.1).toFixed(2)}" font-size="${size.toFixed(2)}">${escape(l)}</text>`).join('')}</g>`;
-  };
-  return `<svg class="keyboard" viewBox="-2 -2 ${DATA.width + 4} ${DATA.height + 4}" role="img" aria-label="${label}">${DATA.outlines.map((d) => `<path class="shell" d="${d}"/>`).join('')}${DATA.grooves.map((d) => `<path class="groove" d="${d}"/>`).join('')}${DATA.keys.map(key).join('')}</svg>`;
-}
+// The page takes the keys, the light and the words from the app, so that it always shows the real ones.
 function description(out) {
   fs.cpSync(path.join(__dirname, 'site'), out, { recursive: true });
-  const before = I18n.current;
-  for (const [language, file, label] of [['en', 'index.html', 'The two halves of the keyboard, from above'], ['es', 'es/index.html', 'Las dos mitades del teclado, desde arriba']]) {
-    if (!global.LANGUAGES[language]) new Function('LANGUAGES', read(APP, 'src/languages', language + '.js'))(global.LANGUAGES);
-    I18n.use(language);
-    fs.writeFileSync(path.join(out, file), read(out, file).replace('<!-- logo -->', `<svg viewBox="3 6 27 19" aria-hidden="true"><path d="${DATA.logo}"/></svg>`).replace('<!-- keyboard -->', drawing(label)));
-  }
-  I18n.use(before);
+  for (const file of ['data.js', 'effects.js', 'i18n.js', 'keyboard.js', 'languages/en.js', 'languages/es.js']) fs.copyFileSync(path.join(APP, 'src', file), path.join(out, 'lib', path.basename(file)));
 }
 
 function build(out = path.join(APP, 'dist/web')) {

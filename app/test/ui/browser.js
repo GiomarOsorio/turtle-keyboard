@@ -34,7 +34,7 @@ function fakeHid() {
 }
 
 // The web version, built and served as in production: http, not files.
-const TYPES = { html: 'text/html', js: 'text/javascript', css: 'text/css', webp: 'image/webp', png: 'image/png', ttf: 'font/ttf', webmanifest: 'application/manifest+json' };
+const TYPES = { html: 'text/html', js: 'text/javascript', css: 'text/css', jpg: 'image/jpeg', png: 'image/png', ttf: 'font/ttf', webmanifest: 'application/manifest+json' };
 let site;
 async function web() {
   if (site) return site;

@@ -66,7 +66,7 @@ Deja los `{nombres}` como están. En `"Corto|Largo"`, lo corto va en la tecla. `
 
 ## Archivos
 
-`main.js` abre la ventana. `web/` tiene lo que solo necesita la versión web. `src/keyboard.js` habla con el teclado (protocolo de VIA, más el canal 0 para las capas y los colores por tecla,
+`main.js` abre la ventana. `web/` tiene la página del teclado y lo que solo necesita la versión web ([guía](web/README.es.md)). `src/keyboard.js` habla con el teclado (protocolo de VIA, más el canal 0 para las capas y los colores por tecla,
 descrito en `turtle.c`; los bytes de una macro se describen en `keymap.c`).
 `src/data.js` tiene la posición de las teclas, sus códigos y las distribuciones de computadora, generados desde el modelo 3D, el
 firmware y XKB.

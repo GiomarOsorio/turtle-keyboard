@@ -78,6 +78,7 @@ The translations were written with AI and have not been reviewed by native speak
 - **Everything except the items below:** [MITNC-1.0](LICENSE) (MIT + NO CLAUDE). MIT-style terms for everyone except
   Anthropic. This is source-available, not OSI open source.
 - **`firmware/`:** [GPL-2.0-or-later](firmware/LICENSE), because it is built on QMK.
+- **three.js:** [MIT](app/web/site/lib/three-LICENSE.txt), in the web page.
 - **Fira Sans:** [SIL Open Font License 1.1](app/src/fonts/OFL.txt).
 - **`3d/`:** original design. The Plum Twist socket shape comes from
   [Cosmos](https://github.com/rianadon/Cosmos-Keyboards) (CC0 1.0).

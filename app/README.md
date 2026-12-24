@@ -65,6 +65,6 @@ Keep `{names}` as they are. In `"Short|Long"`, the short part goes on the key. `
 
 ## Files
 
-`main.js` opens the window. `web/` holds what only the web version needs. `src/keyboard.js` talks to the keyboard (VIA protocol, plus channel 0 for layers and per-key colors, described in
+`main.js` opens the window. `web/` holds the page of the keyboard and what only the web version needs ([guide](web/README.md)). `src/keyboard.js` talks to the keyboard (VIA protocol, plus channel 0 for layers and per-key colors, described in
 `turtle.c`; the bytes of a macro are described in `keymap.c`).
 `src/data.js` holds the key positions, key codes and computer layouts, generated from the 3D model, the firmware and XKB.

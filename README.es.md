@@ -77,6 +77,7 @@ Las traducciones se escribieron con IA y no las ha revisado un hablante nativo. 
 - **Todo, menos lo de abajo:** [MITNC-1.0](LICENSE) (MIT + NO CLAUDE). Permisos tipo MIT para todos menos Anthropic. El
   código se puede ver y usar, pero no es "open source" según la OSI.
 - **`firmware/`:** [GPL-2.0-or-later](firmware/LICENSE), porque se basa en QMK.
+- **three.js:** [MIT](app/web/site/lib/three-LICENSE.txt), en la página web.
 - **Fira Sans:** [SIL Open Font License 1.1](app/src/fonts/OFL.txt).
 - **`3d/`:** diseño propio. La forma del encaje Plum Twist viene de
   [Cosmos](https://github.com/rianadon/Cosmos-Keyboards) (CC0 1.0).

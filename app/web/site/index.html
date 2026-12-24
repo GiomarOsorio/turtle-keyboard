@@ -1,69 +1,171 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'">
-<meta name="viewport" content="width=device-width">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Turtle Keyboard</title>
-<meta name="description" content="A split, 3D-printed keyboard shaped like a turtle shell, with its own app to change keys, macros and light.">
-<link rel="icon" href="/program/icon.png">
-<link rel="alternate" hreflang="es" href="/es/">
-<link rel="stylesheet" href="/site.css">
+<meta name="description" content="A split, 3D-printed keyboard made to keep your wrists straight. Turn it, press its keys and take it apart.">
+<link rel="canonical" href="https://keyboard.turtlenode.dev/">
+<link rel="alternate" hreflang="en" href="https://keyboard.turtlenode.dev/">
+<link rel="alternate" hreflang="es" href="https://keyboard.turtlenode.dev/?lang=es">
+<meta property="og:title" content="Turtle Keyboard">
+<meta property="og:description" content="Type with your wrists straight.">
+<meta property="og:image" content="https://keyboard.turtlenode.dev/poster.jpg">
+<meta name="theme-color" content="#1d4a38">
+<link rel="icon" href="program/icon.png">
+<link rel="stylesheet" href="style.css">
+<link rel="modulepreload" href="scene.js">
+<link rel="modulepreload" href="lib/three.js">
+<link rel="preload" href="model.bin" as="fetch" crossorigin>
 </head>
 <body>
+<a class="skip" href="#why" data-t="skip">Skip to the content</a>
 <header>
-  <nav><strong><!-- logo -->Turtle Keyboard</strong><a href="/es/" lang="es">Español</a></nav>
-  <div class="intro">
-    <h1>A split keyboard shaped like a turtle shell</h1>
-    <div>
-      <p>76 keys in two 3D-printed halves, designed around research on wrist, forearm and elbow posture.</p>
-      <div class="actions"><a class="button main" href="/program/">Open Turtle Config</a><a class="button" href="/program/#demo">Try the demo</a></div>
-    </div>
-  </div>
-  <!-- keyboard -->
-  <p class="status">Not built yet. The parts, the firmware and the app were checked on a computer only.</p>
+  <a class="brand" href="#top"><svg viewBox="3 6 27 19" aria-hidden="true"><path d="M10 7h1v1h-1zM11 7h1v1h-1zM12 7h1v1h-1zM13 7h1v1h-1zM14 7h1v1h-1zM15 7h1v1h-1zM8 8h1v1h-1zM9 8h1v1h-1zM10 8h1v1h-1zM11 8h1v1h-1zM12 8h1v1h-1zM13 8h1v1h-1zM14 8h1v1h-1zM15 8h1v1h-1zM16 8h1v1h-1zM17 8h1v1h-1zM23 8h1v1h-1zM24 8h1v1h-1zM25 8h1v1h-1zM26 8h1v1h-1zM6 9h1v1h-1zM7 9h1v1h-1zM8 9h1v1h-1zM9 9h1v1h-1zM16 9h1v1h-1zM17 9h1v1h-1zM18 9h1v1h-1zM22 9h1v1h-1zM23 9h1v1h-1zM24 9h1v1h-1zM25 9h1v1h-1zM26 9h1v1h-1zM27 9h1v1h-1zM28 9h1v1h-1zM6 10h1v1h-1zM7 10h1v1h-1zM17 10h1v1h-1zM18 10h1v1h-1zM19 10h1v1h-1zM21 10h1v1h-1zM22 10h1v1h-1zM23 10h1v1h-1zM27 10h1v1h-1zM28 10h1v1h-1zM5 11h1v1h-1zM6 11h1v1h-1zM18 11h1v1h-1zM19 11h1v1h-1zM20 11h1v1h-1zM21 11h1v1h-1zM22 11h1v1h-1zM25 11h1v1h-1zM28 11h1v1h-1zM29 11h1v1h-1zM4 12h1v1h-1zM5 12h1v1h-1zM6 12h1v1h-1zM20 12h1v1h-1zM21 12h1v1h-1zM25 12h1v1h-1zM28 12h1v1h-1zM29 12h1v1h-1zM4 13h1v1h-1zM5 13h1v1h-1zM19 13h1v1h-1zM20 13h1v1h-1zM21 13h1v1h-1zM27 13h1v1h-1zM28 13h1v1h-1zM29 13h1v1h-1zM4 14h1v1h-1zM5 14h1v1h-1zM18 14h1v1h-1zM19 14h1v1h-1zM20 14h1v1h-1zM26 14h1v1h-1zM27 14h1v1h-1zM28 14h1v1h-1zM4 15h1v1h-1zM5 15h1v1h-1zM17 15h1v1h-1zM18 15h1v1h-1zM19 15h1v1h-1zM24 15h1v1h-1zM25 15h1v1h-1zM26 15h1v1h-1zM27 15h1v1h-1zM4 16h1v1h-1zM5 16h1v1h-1zM15 16h1v1h-1zM16 16h1v1h-1zM17 16h1v1h-1zM18 16h1v1h-1zM22 16h1v1h-1zM23 16h1v1h-1zM24 16h1v1h-1zM25 16h1v1h-1zM3 17h1v1h-1zM4 17h1v1h-1zM5 17h1v1h-1zM11 17h1v1h-1zM12 17h1v1h-1zM13 17h1v1h-1zM14 17h1v1h-1zM15 17h1v1h-1zM16 17h1v1h-1zM22 17h1v1h-1zM23 17h1v1h-1zM3 18h1v1h-1zM4 18h1v1h-1zM5 18h1v1h-1zM6 18h1v1h-1zM7 18h1v1h-1zM8 18h1v1h-1zM9 18h1v1h-1zM10 18h1v1h-1zM11 18h1v1h-1zM12 18h1v1h-1zM13 18h1v1h-1zM14 18h1v1h-1zM21 18h1v1h-1zM22 18h1v1h-1zM2 19h1v1h-1zM3 19h1v1h-1zM4 19h1v1h-1zM5 19h1v1h-1zM6 19h1v1h-1zM7 19h1v1h-1zM8 19h1v1h-1zM9 19h1v1h-1zM10 19h1v1h-1zM21 19h1v1h-1zM22 19h1v1h-1zM1 20h1v1h-1zM2 20h1v1h-1zM3 20h1v1h-1zM21 20h1v1h-1zM22 20h1v1h-1zM5 21h1v1h-1zM6 21h1v1h-1zM17 21h1v1h-1zM18 21h1v1h-1zM21 21h1v1h-1zM22 21h1v1h-1zM23 21h1v1h-1zM3 22h1v1h-1zM4 22h1v1h-1zM5 22h1v1h-1zM8 22h1v1h-1zM9 22h1v1h-1zM10 22h1v1h-1zM11 22h1v1h-1zM12 22h1v1h-1zM13 22h1v1h-1zM14 22h1v1h-1zM15 22h1v1h-1zM16 22h1v1h-1zM17 22h1v1h-1zM18 22h1v1h-1zM22 22h1v1h-1zM23 22h1v1h-1zM24 22h1v1h-1zM3 23h1v1h-1zM4 23h1v1h-1zM5 23h1v1h-1zM6 23h1v1h-1zM7 23h1v1h-1zM8 23h1v1h-1zM9 23h1v1h-1zM10 23h1v1h-1zM11 23h1v1h-1zM12 23h1v1h-1zM13 23h1v1h-1zM14 23h1v1h-1zM15 23h1v1h-1zM16 23h1v1h-1zM18 23h1v1h-1zM19 23h1v1h-1zM20 23h1v1h-1zM21 23h1v1h-1zM22 23h1v1h-1zM23 23h1v1h-1zM24 23h1v1h-1zM3 24h1v1h-1zM4 24h1v1h-1zM5 24h1v1h-1zM6 24h1v1h-1zM7 24h1v1h-1zM8 24h1v1h-1zM18 24h1v1h-1zM19 24h1v1h-1zM20 24h1v1h-1zM21 24h1v1h-1zM22 24h1v1h-1zM23 24h1v1h-1zM24 24h1v1h-1z"/></svg><span>Turtle Keyboard</span></a>
+  <nav aria-label="Sections">
+    <a href="#why" data-t="nav.why">Why</a><a href="#tilt" data-t="nav.tilt">Tilt</a><a href="#keys" data-t="nav.keys">Keys</a><a href="#light" data-t="nav.light">Light</a><a href="#inside" data-t="nav.inside">Inside</a><a href="#expect" data-t="nav.expect">What we expect</a><a href="#make" data-t="nav.make">Make one</a>
+  </nav>
+  <div class="lang" role="group" aria-label="Language"><button type="button" data-lang="en" aria-pressed="true" lang="en" title="English">EN</button><button type="button" data-lang="es" aria-pressed="false" lang="es" title="Español">ES</button></div>
+  <a class="key go" href="program/" data-t="open">Open the app</a>
 </header>
+
 <main>
-<section>
-  <div class="posture">
-    <div>
-      <h2>Each half tilts and turns to meet your hands</h2>
-      <p>The halves are separate, so each one goes where your arm already is. A folding stand raises the inner side.</p>
-      <dl>
-        <dt>8, 14, 20°</dt><dd>Sideways tilt. In a study of six keyboards, the most neutral posture came with 14° of tilt, a 12° split and no slope.</dd>
-        <dt>10–12.5°</dt><dd>Turn of each half, for wrists that are straighter from side to side.</dd>
-        <dt>0°</dt><dd>Slope of the home row, so that the wrist bends back less.</dd>
-      </dl>
+<div class="story" id="top">
+  <div class="stage">
+    <canvas id="board" role="img" aria-label="Live 3D model of the Turtle Keyboard" data-t-label="board"></canvas>
+    <img id="poster" src="poster.jpg" alt="" hidden>
+    <div id="labels" aria-hidden="true"></div>
+    <p id="loading" role="status"><span data-t="loading">Bringing the keyboard</span> <b>0%</b></p>
+  </div>
+
+  <section class="hero" data-scene="top">
+    <div class="copy">
+      <h1 data-t="h1">Type with your wrists straight.</h1>
+      <p data-t="lead">Turtle Keyboard comes in two halves that tilt, turn and follow the curve of your fingers. You print it, wire it and make every key yours.</p>
     </div>
-    <div class="renders"><img src="/img/stand-front.webp" width="490" height="272" alt="One half of the keyboard, seen from the front, tilted on its folding stand"><img src="/img/stand-side.webp" width="490" height="272" alt="The same half from behind, with the stand open"></div>
+    <p class="hint"><span class="mouse" data-t="hint">Drag to turn it. Type on your own keyboard and it answers.</span><span class="touch" data-t="hintTouch">Slide sideways to turn it. Touch its keys.</span></p>
+  </section>
+
+  <section id="why" data-scene="why">
+    <div class="copy">
+      <h2 data-t="why.h">A flat board makes your arms bend</h2>
+      <p data-t="why.1">On a one-piece keyboard your hands meet in the middle, so your wrists turn outwards. Your palms roll face down and stay there for hours.</p>
+      <p data-t="why.2">Those postures load two nerves of your hands: the median, at the wrist, and the ulnar, at the elbow. This keyboard exists so that wrists and forearms bend as little as possible.</p>
+      <div class="keys" role="group" data-t-label="why.group" aria-label="Position of the halves" id="posture"><button type="button" class="key" data-v="flat" aria-pressed="true" data-t="why.flat">One piece</button><button type="button" class="key" data-v="turtle" aria-pressed="false" data-t="why.turtle">Two halves</button></div>
+      <p class="read"><b id="wrist">11°</b> <span data-t="why.read">that each wrist turns outwards in this drawing. The orange line is the forearm and the white one, the hand.</span></p>
+      <p class="fine"><span data-t="why.fine">It is a drawing, not a measurement. In a study, split keyboards went from about 12° to within 5° of straight.</span> <a href="https://pubmed.ncbi.nlm.nih.gov/10774127/">Marklin 1999</a></p>
+    </div>
+  </section>
+
+  <section id="tilt" data-scene="tilt">
+    <div class="copy">
+      <h2 data-t="tilt.h">Tilt it towards a handshake</h2>
+      <p data-t="tilt.1">Raising the thumb side lets the forearm unwind. The folding stand holds three angles, and the keys never slope towards you, which would bend the wrist back.</p>
+      <div class="keys" role="group" data-t-label="tilt.group" aria-label="Tilt" id="angles"><button type="button" class="key" data-v="0" aria-pressed="false">0°</button><button type="button" class="key" data-v="8" aria-pressed="false">8°</button><button type="button" class="key" data-v="14" aria-pressed="true">14°</button><button type="button" class="key" data-v="20" aria-pressed="false">20°</button></div>
+      <p class="read" id="angleText" aria-live="polite"></p>
+      <p class="fine"><span data-t="tilt.fine">Six keyboards compared in a laboratory.</span> <a href="https://www.coeh.berkeley.edu/node/802">Rempel 2007</a></p>
+    </div>
+  </section>
+
+  <section id="keys" data-scene="keys">
+    <div class="copy">
+      <h2 data-t="keys.h">Every key is a decision of yours</h2>
+      <p data-t="keys.1">The keys sit in curved wells, in straight columns. Shift, Ctrl and Fn are also under the thumbs, so the little finger gets a rest. Letters such as ñ, ç or ß live on the keyboard itself.</p>
+      <div class="keys" role="group" data-t-label="keys.group" aria-label="Layer" id="layers"></div>
+      <p class="read" id="keyText" aria-live="polite" data-t="keys.pick">Choose a key on the keyboard to see what it does.</p>
+    </div>
+  </section>
+
+  <section id="light" class="night" data-scene="light">
+    <div class="copy">
+      <h2 data-t="light.h">Light that follows your hands</h2>
+      <p data-t="light.1">There is a light under each of the 76 keys and 20 ways to move it. Press some keys. Copy and Cut also tell you which computer you are on: white on Mac, orange on Linux.</p>
+      <div class="keys" role="group" data-t-label="light.group" aria-label="Lighting" id="modes"></div>
+      <label class="slide"><span data-t="light.color">Color</span><input type="range" id="hue" min="0" max="255" value="104"></label>
+    </div>
+  </section>
+
+  <section id="inside" data-scene="inside">
+    <div class="copy">
+      <h2 data-t="inside.h">Take it apart</h2>
+      <p data-t="inside.1">The shell is hollow and closes with screws. The switches snap in and are replaced without soldering, and one small board runs each half.</p>
+      <div class="keys" role="group" data-t-label="inside.view" aria-label="What is shown" id="sees"><button type="button" class="key" data-v="half" aria-pressed="true" data-t="inside.half">One half</button><button type="button" class="key" data-v="one" aria-pressed="false" data-t="inside.one">One key</button><button type="button" class="key" data-v="board" aria-pressed="false" data-t="inside.board">The board</button></div>
+      <label class="slide"><span data-t="inside.slide">Separate the parts</span><input type="range" id="apart" min="0" max="100" value="100"></label>
+      <div class="keys" role="group" data-t-label="inside.group" aria-label="Edition" id="editions"><button type="button" class="key" data-v="256" aria-pressed="true" data-t="inside.big">256 mm bed</button><button type="button" class="key" data-v="180" aria-pressed="false" data-t="inside.small">180 mm bed</button></div>
+      <p class="read" id="editionText" aria-live="polite"></p>
+    </div>
+  </section>
+</div>
+
+<section class="band app" id="app">
+  <div class="wrap two">
+    <div>
+      <h2 data-t="app.h">Change it without installing anything</h2>
+      <p data-t="app.1">Turtle Config runs in the browser. Move keys, create layers, write macros and paint the light, and the keyboard keeps it all. It speaks 16 languages and shows the letters of 63.</p>
+      <p data-t="app.2">You need Chrome, Edge or Opera on a computer. No keyboard yet? <a href="program/#demo">Open the demo</a>.</p>
+      <p class="acts"><a class="key go" href="program/" data-t="open">Open the app</a> <a href="https://github.com/GiomarOsorio/turtle-keyboard/releases/latest" data-t="app.install">Install it on Mac, Windows or Linux</a></p>
+    </div>
+    <img id="appShot" src="app-en.jpg" width="1240" height="800" loading="lazy" alt="Turtle Config, with the keyboard, its layers and the letters of several languages" data-t-alt="app.alt">
   </div>
 </section>
-<section class="keys">
-  <h2>It types what you need, on Mac and Linux</h2>
-  <div class="grid">
-    <div><h3>Programmer Dvorak or QWERTY</h3><p>Both are in the keyboard. The programming symbols come from the same keys on Mac and on Linux.</p></div>
-    <div><h3>Less work for the little finger</h3><p>Shift, Ctrl and Fn are also on the thumbs. One tap works for the next key.</p></div>
-    <div><h3>Letters of your languages</h3><p>Put ñ, ç, ß, ø or ł on any key. For Russian, Arabic or Japanese there is a Universal layer.</p></div>
-    <div><h3>Macros</h3><p>One key types a whole text or a series of shortcuts. They live in the keyboard.</p></div>
-    <div><h3>It knows the computer</h3><p>Copy, Paste and the desktop shortcuts change between Mac and Linux by themselves.</p></div>
-    <div><h3>Light under each key</h3><p>20 modes, or a color for every key.</p></div>
-  </div>
-  <p class="muted">On Windows, accents and the letters of other languages do not work yet: use the Universal layer for them.</p>
-</section>
-<section class="app">
-  <div>
-    <div>
-      <h2>Change it from the browser</h2>
-      <p>Turtle Config opens in Chrome, Edge or Opera on a computer. There is nothing to install and no account, and what you change is saved in the keyboard.</p>
-      <a class="button" href="/program/">Open Turtle Config</a>
+
+<section class="band" id="expect">
+  <div class="wrap">
+    <h2 data-t="exp.h">What we expect from it, and what we don't know yet</h2>
+    <div class="two">
+      <ul class="list">
+        <li><b data-t="exp.a">Less bending.</b> <span data-t="exp.a1">Straighter wrists and calmer forearms through a whole day of typing.</span></li>
+        <li><b data-t="exp.b">Less work for the little finger.</b> <span data-t="exp.b1">The thumbs take over Shift, Ctrl and Fn.</span></li>
+        <li><b data-t="exp.c">No more fighting for a letter.</b> <span data-t="exp.c1">Your language, your symbols and your layout, the same on Mac and on Linux.</span></li>
+        <li><b data-t="exp.d">A keyboard you can repair.</b> <span data-t="exp.d1">Each part can be printed, unscrewed and replaced.</span></li>
+      </ul>
+      <div class="plain">
+        <p data-t="exp.no1"><b>Nobody has typed on it yet.</b> The first one has not been built. Everything here was checked on a computer.</p>
+        <p data-t="exp.no2"><b>It is not a treatment.</b> The studies measured other keyboards. They show better posture, not a cure. If your hands go numb, tingle or feel weak, see a clinician.</p>
+        <p data-t="exp.no3"><b>For the elbow, how you sit matters more.</b> No keyboard fixes leaning on it.</p>
+        <p><a href="https://github.com/GiomarOsorio/turtle-keyboard/blob/main/docs/ergonomics.md" data-t="exp.link" data-href-es="https://github.com/GiomarOsorio/turtle-keyboard/blob/main/docs/ergonomics.es.md">Read the 19 studies and their limits</a></p>
+      </div>
     </div>
-    <ul><li>Every key on up to 32 layers</li><li>Up to 32 macros with text, shortcuts and pauses</li><li>Light and per-key colors, seen live on the drawing</li><li>Backup of everything in one file</li><li>16 languages, and it works offline after the first visit</li></ul>
+    <ol class="road" data-t-label="road.label" aria-label="Where the project is">
+      <li class="done"><b data-t="road.1">Shape</b><span data-t="road.1a">Clearances and strength, checked on a computer</span></li>
+      <li class="done"><b data-t="road.2">Firmware</b><span data-t="road.2a">Tested in a simulator</span></li>
+      <li class="done"><b data-t="road.3">App</b><span data-t="road.3a">Mac, Windows, Linux and web</span></li>
+      <li class="next"><b data-t="road.4">First pair</b><span data-t="road.4a">Next: print it, wire it and type</span></li>
+      <li><b data-t="road.5">Daily use</b><span data-t="road.5a">Weeks of real work, and changes to the shape</span></li>
+    </ol>
+  </div>
+</section>
+
+<section class="band make" id="make">
+  <div class="wrap">
+    <h2 data-t="make.h">Make one</h2>
+    <p class="intro" data-t="make.1">You need a 3D printer, a soldering iron and patience for 76 keys. The files, the wiring and the shopping list are in one place.</p>
+    <dl class="facts">
+      <div><dt data-t="f.keys">keys, with replaceable switches</dt><dd>76</dd></div>
+      <div><dt data-t="f.boards">RP2040 boards, one per half</dt><dd>2</dd></div>
+      <div><dt data-t="f.layers">layers at most</dt><dd>32</dd></div>
+      <div><dt data-t="f.bed">mm of bed is enough, as on the A1 mini</dt><dd>180</dd></div>
+    </dl>
+    <ul class="links">
+      <li><a href="https://github.com/GiomarOsorio/turtle-keyboard/tree/main/3d" data-t="l.3d">Parts to print</a><span data-t="l.3da">Two editions, by the size of your bed</span></li>
+      <li><a href="https://github.com/GiomarOsorio/turtle-keyboard/blob/main/docs/assembly.md" data-href-es="https://github.com/GiomarOsorio/turtle-keyboard/blob/main/docs/assembly.es.md" data-t="l.asm">Assembly guide</a><span data-t="l.asma">Printing, screws and order</span></li>
+      <li><a href="https://github.com/GiomarOsorio/turtle-keyboard/blob/main/docs/wiring-diagram.pdf" data-href-es="https://github.com/GiomarOsorio/turtle-keyboard/blob/main/docs/wiring-diagram.es.pdf" data-t="l.wire">Wiring diagram</a><span data-t="l.wirea">Every wire, by color</span></li>
+      <li><a href="https://github.com/GiomarOsorio/turtle-keyboard/blob/main/docs/shopping-list.xlsx" data-href-es="https://github.com/GiomarOsorio/turtle-keyboard/blob/main/docs/shopping-list.es.xlsx" data-t="l.buy">Shopping list</a><span data-t="l.buya">What to look for, and what to avoid</span></li>
+      <li><a href="https://github.com/GiomarOsorio/turtle-keyboard/tree/main/firmware" data-t="l.fw">Firmware</a><span data-t="l.fwa">QMK, for both halves</span></li>
+    </ul>
   </div>
 </section>
 </main>
+
 <footer>
-  <p>This is not a medical device. Nobody has tested it on people, and reviews have not shown that ergonomic keyboards treat carpal tunnel syndrome. See a clinician if you have numbness, tingling or weakness.</p>
-  <p>Tilt study: Rempel D, Barr A, Brafman D, Young E. <a href="https://www.coeh.berkeley.edu/node/802">The effect of six keyboard designs on wrist and forearm postures</a>. Appl Ergon. 2007;38(3):293–298.</p>
+  <div class="wrap">
+    <p data-t="foot.1">Turtle Keyboard is not a medical device.</p>
+    <p><a href="https://github.com/GiomarOsorio/turtle-keyboard">GitHub</a> <a href="https://github.com/GiomarOsorio/turtle-keyboard/blob/main/LICENSE" data-t="foot.lic">License: MITNC, firmware GPL</a></p>
+  </div>
 </footer>
+
+<script defer src="lib/data.js"></script><script defer src="lib/i18n.js"></script><script defer src="lib/en.js"></script><script defer src="lib/es.js"></script><script defer src="lib/effects.js"></script><script defer src="lib/keyboard.js"></script>
+<script type="module" src="site.js"></script>
 </body>
 </html>
