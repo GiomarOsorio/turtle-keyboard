@@ -1,4 +1,5 @@
-# Tests the app and, only if everything passes, builds and tries the installers for Mac (.dmg) and Linux (.AppImage).
+# Tests the app and, only if everything passes, builds and tries the installers for Mac (.dmg), Windows (.exe) and
+# Linux (.AppImage).
 # A tag with the version of the app, such as v0.4.0, also publishes them on the Releases page.
 name: App
 on:
@@ -49,6 +50,7 @@ jobs:
         include:
           - { os: ubuntu-latest, app: dist/linux-unpacked/turtle-config }
           - { os: macos-latest, app: dist/mac-arm64/Turtle Config.app/Contents/MacOS/Turtle Config }
+          - { os: windows-latest, app: dist/win-unpacked/Turtle Config.exe }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     steps:
@@ -68,6 +70,7 @@ jobs:
           path: |
             app/dist/*.dmg
             app/dist/*.AppImage
+            app/dist/*.exe
           if-no-files-found: error
           retention-days: 7
   release:
@@ -90,4 +93,4 @@ jobs:
           gh run download "$GITHUB_RUN_ID" --dir installers
           gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --verify-tag --title "Turtle Config $GITHUB_REF_NAME" --notes-file release-notes.md
           gh release edit "$GITHUB_REF_NAME" --notes-file release-notes.md # when it was created by hand
-          gh release upload "$GITHUB_REF_NAME" installers/*/*.dmg installers/*/*.AppImage 59-turtle.rules --clobber
+          gh release upload "$GITHUB_REF_NAME" installers/*/*.dmg installers/*/*.AppImage installers/*/*.exe 59-turtle.rules --clobber

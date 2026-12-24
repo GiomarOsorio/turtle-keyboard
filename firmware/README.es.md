@@ -36,11 +36,12 @@ las dos cosas.
   de otros idiomas. Elígela en el menú de teclado de la barra de arriba. Si la Mac pregunta qué tipo de teclado es, elige ANSI.
 - **Linux:** agrega "Inglés (intl., con teclas muertas por AltGr)" y elígela. En consola, solo con X11:
   `setxkbmap -layout us -variant altgr-intl`
+- **Windows:** Configuración > Hora e idioma > Idioma y región > Inglés (Estados Unidos), con el teclado Estados Unidos.
 
 No pongas Dvorak en la computadora: el teclado ya lo hace.
 
 ¿Por qué no "Latinoamericano"? En Mac, la tecla `< >` de esa distribución cambia según el tipo de teclado que la Mac cree tener, y
-sale `|` en vez de `<`. Con estas dos, todos los símbolos de programar salen iguales aunque falle la detección. Solo ñ, ´, ¨, ¿ y ¡
+sale `|` en vez de `<`. Con estas, todos los símbolos de programar salen iguales aunque falle la detección. Solo ñ, ´, ¨, ¿ y ¡
 y las letras de otros idiomas dependen de ella.
 
 Prueba en cada computadora, en este orden:
@@ -65,7 +66,9 @@ $ & [ { } ( = * ) + ] !      con Shift: ~ % 7 5 3 1 9 0 2 4 6 8
 | Fn + W, ventanas | Super + W | Ctrl + arriba |
 | Fn + V y Fn + Z, escritorios | Ctrl + Super + flecha | Ctrl + flecha |
 
-Copiar y Cortar se ven blancas en Mac y naranjas en Linux. Fn + Q cambia a mano si la detección se equivoca. En una terminal de
+Windows usa la columna de Linux, menos en la captura (Win + Shift + S) y las ventanas (Win + Tab).
+
+Copiar y Cortar se ven blancas en Mac y naranjas en Linux y Windows. Fn + Q cambia a mano si la detección se equivoca. En una terminal de
 Linux, Shift + Copiar da Ctrl + Shift + C.
 
 Con un switch USB: si lo deja encendido al cambiar de computadora, el teclado se reinicia solo para volver a detectar. Algunos

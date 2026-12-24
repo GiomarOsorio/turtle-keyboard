@@ -1,7 +1,7 @@
 {
   "name": "turtle-config",
   "productName": "Turtle Config",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "Change the keys, lighting and colors of the Turtle Keyboard",
   "author": "Giomar Osorio",
   "license": "SEE LICENSE IN LICENSE",
@@ -49,6 +49,16 @@
       "category": "public.app-category.utilities",
       "identity": "-",
       "hardenedRuntime": false
+    },
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
     },
     "linux": {
       "target": [

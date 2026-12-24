@@ -235,6 +235,7 @@
 
   // ---------------------------------------------------------------- my languages
   const myLangs = () => DATA.languages.filter((l) => e.langs.includes(l.name));
+  const ON_WINDOWS = navigator.platform.startsWith('Win'); // the keyboard only tells whether it is on a Mac
   const TRICKY = ['<', '>', '|', '\\', '@', '#', '{', '}', '[', ']', '~', '^', '`']; // the ones that layouts move around the most
   const codeOf = (symbol) => DATA.codes.find((c) => c[1] === symbol && c[4] === 'q.symbols')[0];
   // One switch per language.
@@ -256,7 +257,7 @@
       e.choosing ? languageSwitches() : null,
       ...langs.flatMap((l) => (l.letters.length ? row(l.name, l.letters)
         : [h('h3', {}, l.name), h('p', {}, tx('k.universalLang', { lang: l.name })), button(tx('k.seeLetters'), async () => { if (l.layouts[0]) setLayout(l.layouts[0]); if (!e.places.includes(UNIVERSAL)) return createLayer(UNIVERSAL); e.layer = UNIVERSAL; e.selected = null; drawAll(); })])),
-      langs.some((l) => l.letters.length) ? h('p', {}, tx('k.macExt')) : null,
+      langs.some((l) => l.letters.length) ? h('p', {}, tx(ON_WINDOWS ? 'k.windows' : 'k.macExt')) : null,
       ...row(tx('q.symbols'), TRICKY.map(codeOf)),
     ].filter(Boolean);
   }
@@ -411,7 +412,7 @@
     }, '', { id: 'restore', disabled: !changes });
     p.append(h('div', { class: 'settings' },
       h('div', {}, h('section', {}, h('h2', {}, tx('a.layout')), h('p', {}, tx('a.layoutText')),
-        h('dl', {}, h('dt', {}, 'Mac'), h('dd', {}, 'ABC / ABC – Extended'), h('dt', {}, 'Linux'), h('dd', {}, 'English (intl., with AltGr dead keys)')),
+        h('dl', {}, h('dt', {}, 'Mac'), h('dd', {}, 'ABC / ABC – Extended'), h('dt', {}, 'Linux'), h('dd', {}, 'English (intl., with AltGr dead keys)'), h('dt', {}, 'Windows'), h('dd', {}, 'English (US)')),
         h('p', {}, tx('a.fnq')))),
       h('div', {}, h('section', {}, h('h2', {}, tx('a.backup')), h('p', {}, tx('a.backupText')),
         h('div', { class: 'row' }, button(tx('a.save'), exportBackup, 'primary', { id: 'save' }), button(tx('a.load'), () => file.click()), file)),
@@ -453,7 +454,7 @@
     [...p.querySelectorAll('.options, .groups')].forEach((n, i) => { n.scrollTop = before[i] || 0; });
   }
   function drawStatus() {
-    const t = e.phase === 'searching' ? tx('e.searching') : e.phase !== 'ready' ? tx('e.none') : tx(e.demo ? 'e.demo' : 'e.connected', { pc: e.mac ? 'Mac' : 'Linux' });
+    const t = e.phase === 'searching' ? tx('e.searching') : e.phase !== 'ready' ? tx('e.none') : tx(e.demo ? 'e.demo' : 'e.connected', { pc: e.mac ? 'Mac' : ON_WINDOWS ? 'Windows' : 'Linux' });
     $('#status').replaceChildren(h('span', { class: 'pc ' + (e.phase !== 'ready' ? 'none' : e.mac ? 'mac' : 'linux') }, h('i')), t);
   }
   function drawAll() {

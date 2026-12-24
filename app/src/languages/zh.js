@@ -33,6 +33,7 @@ LANGUAGES.zh = {
     "k.pcLayout": "电脑的键盘布局",
     "k.pcLayoutText": "在这一层，Turtle 就是普通键盘：输出什么由电脑决定。请在电脑上选择与此处相同的布局。",
     "k.macExt": "在 Mac 上，这些字母需要“ABC – Extended”布局。",
+    "k.windows": "在 Windows 上，这些字母暂时无法使用：请使用 Universal 层。",
     "k.all": "全部",
     "l.brightness": "亮度",
     "l.speed": "速度",

@@ -33,6 +33,7 @@ LANGUAGES.pl = {
     "k.pcLayout": "Układ na komputerze",
     "k.pcLayoutText": "Na tej warstwie Turtle jest zwykłą klawiaturą: o znakach decyduje komputer. Ustaw na nim ten sam układ, który wybierzesz tutaj.",
     "k.macExt": "Na Macu te litery wymagają układu „ABC – Extended”.",
+    "k.windows": "W systemie Windows te litery jeszcze nie działają: użyj warstwy Universal.",
     "k.all": "Wszystkie",
     "l.brightness": "Jasność",
     "l.speed": "Szybkość",

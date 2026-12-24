@@ -33,6 +33,7 @@ LANGUAGES.id = {
     "k.pcLayout": "Tata letak komputer",
     "k.pcLayoutText": "Di lapisan ini Turtle adalah keyboard biasa: komputer yang menentukan hasilnya. Pasang di komputer tata letak yang sama dengan pilihan di sini.",
     "k.macExt": "Di Mac, huruf ini memerlukan tata letak “ABC – Extended”.",
+    "k.windows": "Di Windows huruf ini belum berfungsi: gunakan lapisan Universal.",
     "k.all": "Semua",
     "l.brightness": "Kecerahan",
     "l.speed": "Kecepatan",

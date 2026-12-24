@@ -34,6 +34,7 @@ LANGUAGES.ar = {
     "k.pcLayout": "تخطيط الحاسوب",
     "k.pcLayoutText": "في هذه الطبقة تكون Turtle لوحة مفاتيح عادية: الحاسوب يقرر ما يُكتب. اضبط فيه التخطيط نفسه الذي تختاره هنا.",
     "k.macExt": "على Mac تحتاج هذه الحروف إلى تخطيط “ABC – Extended”.",
+    "k.windows": "على Windows لا تعمل هذه الحروف بعد: استخدم طبقة Universal.",
     "k.all": "الكل",
     "l.brightness": "السطوع",
     "l.speed": "السرعة",

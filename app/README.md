@@ -1,6 +1,6 @@
 # Turtle Config
 
-Desktop app for the Turtle Keyboard on Mac and Linux. Works offline. [En español](README.es.md)
+Desktop app for the Turtle Keyboard on Mac, Windows and Linux. Works offline. [En español](README.es.md)
 
 - **Keys:** see what every key does alone and with Shift, and change it with a click.
 - **Layers:** add, rename and delete them. The app shows the space left in the keyboard, live.
@@ -15,6 +15,7 @@ Desktop app for the Turtle Keyboard on Mac and Linux. Works offline. [En españo
 
 - **Mac:** `mac-arm64.dmg` for Apple chips (M1 or later), `mac-x64.dmg` for Intel. Drag the app to Applications. It is not signed by
   Apple: open it once, then allow it in System Settings > Privacy & Security.
+- **Windows:** `win-x64.exe`. It is not signed, so Windows may show a blue notice: choose More info > Run anyway.
 - **Linux:** download the `.AppImage` and `59-turtle.rules`. In the folder of the downloads:
 
 ```
@@ -45,7 +46,7 @@ To publish a version: change it in `package.json` and create a release on GitHub
 | `npm run test:ui` | The interface in Chromium with a simulated keyboard. Fails below 100% of `app.js`. The first time: `npx playwright install chromium` |
 | `npm run test:e2e` | The real app: a full session, and that a page can not reach your computer or the internet |
 
-GitHub runs them all on every change to the app, and the last one on the installers for Mac and Linux. It also tests the firmware in a
+GitHub runs them all on every change to the app, and the last one on the app packaged for Mac, Windows and Linux. It also tests the firmware in a
 simulator, checks the 3D parts and the documents, and looks for vulnerable packages, leaked passwords and unsafe code.
 Nothing here replaces trying it on a real keyboard.
 

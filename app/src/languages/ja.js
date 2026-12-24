@@ -33,6 +33,7 @@ LANGUAGES.ja = {
     "k.pcLayout": "パソコンの配列",
     "k.pcLayoutText": "このレイヤーの Turtle は普通のキーボードです。何が入力されるかはパソコンが決めます。ここで選んだ配列をパソコンにも設定してください。",
     "k.macExt": "Mac では、これらの文字に「ABC – Extended」配列が必要です。",
+    "k.windows": "Windows では、これらの文字はまだ使えません。Universal レイヤーを使ってください。",
     "k.all": "すべて",
     "l.brightness": "明るさ",
     "l.speed": "速さ",

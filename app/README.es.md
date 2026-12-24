@@ -1,6 +1,6 @@
 # Turtle Config
 
-App de escritorio para el Turtle Keyboard, en Mac y Linux. No necesita internet.
+App de escritorio para el Turtle Keyboard, en Mac, Windows y Linux. No necesita internet.
 
 - **Teclas:** qué hace cada tecla sola y con Shift. Se cambia con un clic.
 - **Capas:** añádelas, cámbiales el nombre y bórralas. La app muestra en vivo el espacio que queda en el teclado.
@@ -15,6 +15,8 @@ App de escritorio para el Turtle Keyboard, en Mac y Linux. No necesita internet.
 
 - **Mac:** `mac-arm64.dmg` para chips de Apple (M1 en adelante), `mac-x64.dmg` para Intel. Arrastra la app a Aplicaciones. No está
   firmada por Apple: ábrela una vez y autorízala en Ajustes del Sistema > Privacidad y seguridad.
+- **Windows:** `win-x64.exe`. No está firmada, así que Windows puede mostrar un aviso azul: elige Más información > Ejecutar de
+  todas formas.
 - **Linux:** descarga el `.AppImage` y `59-turtle.rules`. En la carpeta de las descargas:
 
 ```
@@ -45,7 +47,7 @@ como `v0.4.0`. Los instaladores se agregan solos en unos 10 minutos, si pasan la
 | `npm run test:ui` | La interfaz en Chromium con un teclado simulado. Falla por debajo del 100 % de `app.js`. La primera vez: `npx playwright install chromium` |
 | `npm run test:e2e` | La app real: una sesión completa, y que la página no pueda llegar a tu computador ni a internet |
 
-GitHub las corre todas con cada cambio a la app, y la última sobre los instaladores de Mac y Linux. También prueba el firmware en un
+GitHub las corre todas con cada cambio a la app, y la última sobre la app empaquetada para Mac, Windows y Linux. También prueba el firmware en un
 simulador, revisa las piezas 3D y los documentos, y busca paquetes vulnerables, contraseñas filtradas y código inseguro.
 Nada de esto reemplaza probarlo en un teclado real.
 

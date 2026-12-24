@@ -33,6 +33,7 @@ LANGUAGES.tr = {
     "k.pcLayout": "Bilgisayarın düzeni",
     "k.pcLayoutText": "Bu katmanda Turtle sıradan bir klavyedir: ne yazılacağına bilgisayar karar verir. Bilgisayarda burada seçtiğin düzeni kullan.",
     "k.macExt": "Mac’te bu harfler için “ABC – Extended” düzeni gerekir.",
+    "k.windows": "Windows’ta bu harfler henüz çalışmıyor: Universal katmanını kullanın.",
     "k.all": "Tümü",
     "l.brightness": "Parlaklık",
     "l.speed": "Hız",

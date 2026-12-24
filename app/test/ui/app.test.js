@@ -45,7 +45,7 @@ ui('the settings without a keyboard still offer theme and language', { plugged: 
   await page.click('nav button >> nth=0'); await page.click('#tryDemo'); await status(page, 'Demostración, Mac');
   assert.equal(await page.locator('#layers [role=radio]').count(), 6);
 });
-for (const [platform, shown] of [['Linux x86_64', true], ['MacIntel', false]]) {
+for (const [platform, shown] of [['Linux x86_64', true], ['MacIntel', false], ['Win32', false]]) {
   ui(`a keyboard that does not open, on ${platform}`, { init: `window.turtle.openError = 'denied'; Object.defineProperty(navigator, 'platform', { value: '${platform}' });` }, async (page) => {
     await page.waitForSelector('text=could not be read');
     assert.equal(/59-turtle\.rules/.test(await page.innerText('#panel')), shown);
@@ -164,6 +164,10 @@ ui('my languages: on, off, drag, click and the tricky symbols', { locale: 'es-CO
 });
 ui('a language without a layout of its own still opens the Universal layer', { init: () => { localStorage.setItem('langs', '["中文"]'); } }, async (page) => {
   await status(page, 'Connected to Linux'); await page.click('text=See its letters'); assert.equal(await page.inputValue('#layout'), 'us');
+});
+ui('on Windows it says so, and warns that the letters of the keyboard do not work yet', { init: () => { localStorage.setItem('langs', '["Español"]'); Object.defineProperty(navigator, 'platform', { value: 'Win32' }); } }, async (page) => {
+  await status(page, 'Connected to Windows'); assert.match(await page.innerText('#panel'), /On Windows these letters do not work yet/); assert.doesNotMatch(await page.innerText('#panel'), /On Mac/);
+  await page.evaluate(() => { window.turtle.sim.mac = true; }); await status(page, 'Connected to Mac'); // Fn + Q
 });
 ui('drags that are not letters do nothing', {}, async (page) => {
   await status(page, 'Connected to Linux');

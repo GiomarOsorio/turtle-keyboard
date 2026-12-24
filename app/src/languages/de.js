@@ -33,6 +33,7 @@ LANGUAGES.de = {
     "k.pcLayout": "Layout des Computers",
     "k.pcLayoutText": "Auf dieser Ebene ist die Turtle eine normale Tastatur: Der Computer entscheidet, was erscheint. Stell dort dasselbe Layout ein, das du hier wählst.",
     "k.macExt": "Auf dem Mac brauchen diese Buchstaben das Layout „ABC – Extended“.",
+    "k.windows": "Unter Windows funktionieren diese Buchstaben noch nicht: Nimm die Ebene Universal.",
     "k.all": "Alle",
     "l.brightness": "Helligkeit",
     "l.speed": "Tempo",

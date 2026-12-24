@@ -34,10 +34,11 @@ or Fn + Undo. We have not checked if the Lite fits the cradle of the 3D parts, n
   other languages. Pick it in the keyboard menu of the top bar. If the Mac asks what type of keyboard it is, choose ANSI.
 - **Linux:** add "English (intl., with AltGr dead keys)" and pick it. In a console, X11 only:
   `setxkbmap -layout us -variant altgr-intl`
+- **Windows:** Settings > Time & language > Language & region > English (United States), with the US keyboard.
 
 Do not set Dvorak on the computer: the keyboard already does it.
 
-With these two layouts every programming symbol is the same even if the detection fails. Only ñ, ´, ¨, ¿ and ¡ and the letters of
+With these layouts every programming symbol is the same even if the detection fails. Only ñ, ´, ¨, ¿ and ¡ and the letters of
 other languages depend on it.
 
 Try this on each computer, in this order:
@@ -62,7 +63,9 @@ $ & [ { } ( = * ) + ] !      with Shift: ~ % 7 5 3 1 9 0 2 4 6 8
 | Fn + W, windows | Super + W | Ctrl + up |
 | Fn + V and Fn + Z, desktops | Ctrl + Super + arrow | Ctrl + arrow |
 
-Copy and Cut glow white on Mac and orange on Linux. Fn + Q switches by hand if the detection is wrong. In a Linux terminal,
+Windows uses the Linux column, except for the screenshot (Win + Shift + S) and the windows (Win + Tab).
+
+Copy and Cut glow white on Mac and orange on Linux and Windows. Fn + Q switches by hand if the detection is wrong. In a Linux terminal,
 Shift + Copy gives Ctrl + Shift + C.
 
 With a USB switch: if it stays powered when you change computers, the keyboard restarts by itself to detect again. Some switches talk

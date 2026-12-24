@@ -33,6 +33,7 @@ LANGUAGES.ko = {
     "k.pcLayout": "컴퓨터 자판 배열",
     "k.pcLayoutText": "이 레이어에서 Turtle은 일반 키보드입니다. 무엇이 입력될지는 컴퓨터가 정합니다. 컴퓨터에 여기서 고른 것과 같은 배열을 설정하세요.",
     "k.macExt": "Mac에서는 이 문자에 “ABC – Extended” 배열이 필요합니다.",
+    "k.windows": "Windows에서는 이 문자가 아직 작동하지 않습니다. Universal 레이어를 사용하세요.",
     "k.all": "전체",
     "l.brightness": "밝기",
     "l.speed": "속도",

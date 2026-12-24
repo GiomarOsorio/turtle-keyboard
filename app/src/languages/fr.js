@@ -33,6 +33,7 @@ LANGUAGES.fr = {
     "k.pcLayout": "Disposition de l’ordinateur",
     "k.pcLayoutText": "Sur cette couche, le Turtle est un clavier ordinaire : c’est l’ordinateur qui décide. Réglez-le sur la même disposition que celle choisie ici.",
     "k.macExt": "Sur Mac, ces lettres exigent la disposition « ABC – Extended ».",
+    "k.windows": "Sous Windows, ces lettres ne fonctionnent pas encore : utilisez la couche Universal.",
     "k.all": "Toutes",
     "l.brightness": "Luminosité",
     "l.speed": "Vitesse",

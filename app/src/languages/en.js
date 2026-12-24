@@ -33,6 +33,7 @@ LANGUAGES.en = {
     "k.pcLayout": "Computer layout",
     "k.pcLayoutText": "On this layer the Turtle is a plain keyboard: the computer decides what comes out. Set the computer to the same layout you pick here.",
     "k.macExt": "On Mac, these letters need the “ABC – Extended” layout.",
+    "k.windows": "On Windows these letters do not work yet: use the Universal layer.",
     "k.all": "All",
     "l.brightness": "Brightness",
     "l.speed": "Speed",

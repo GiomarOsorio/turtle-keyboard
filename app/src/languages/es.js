@@ -33,6 +33,7 @@ LANGUAGES.es = {
     "k.pcLayout": "Distribución de la computadora",
     "k.pcLayoutText": "En esta capa el Turtle es un teclado común: la computadora decide qué sale. Pon en ella la misma distribución que elijas aquí.",
     "k.macExt": "En Mac, estas letras necesitan la distribución «ABC – Extended».",
+    "k.windows": "En Windows estas letras todavía no funcionan: usa la capa Universal.",
     "k.all": "Todas",
     "l.brightness": "Brillo",
     "l.speed": "Velocidad",

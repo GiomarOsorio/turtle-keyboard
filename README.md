@@ -15,7 +15,7 @@ Programmer Dvorak by default, on Mac and Linux. [En español](README.es.md)
 | [`3d/`](3d) | STL files in two editions: 256 mm bed, or 180 mm bed such as the A1 mini. [Which one to print](3d/README.md) |
 | [`docs/`](docs) | [Ergonomics and evidence](docs/ergonomics.md), [assembly guide](docs/assembly.md), [wiring diagram](docs/wiring-diagram.pdf) and [shopping list](docs/shopping-list.xlsx) |
 | [`firmware/`](firmware) | QMK firmware for two YD-RP2040 boards ([guide](firmware/README.md)) |
-| [`app/`](app) | Turtle Config: change keys, lighting and colors, in 16 languages. **[Download for Mac or Linux](https://github.com/GiomarOsorio/turtle-keyboard/releases/latest)** |
+| [`app/`](app) | Turtle Config: change keys, lighting and colors, in 16 languages. **[Download for Mac, Windows or Linux](https://github.com/GiomarOsorio/turtle-keyboard/releases/latest)** |
 
 ## Ergonomics
 
@@ -48,8 +48,8 @@ Layouts to set on the computer for the Dvorak and QWERTY layers:
 
 - **Mac:** ABC, or ABC – Extended for letters from other languages
 - **Linux:** English (intl., with AltGr dead keys)
-
-Windows: use the Universal layer. The keyboard's own letters do not work there yet.
+- **Windows:** English (US). The keyboard's own letters, ñ and accents do not work there yet: for those, use the Universal
+  layer.
 
 ## Less work for the pinky
 
@@ -59,7 +59,7 @@ End, Page Up and Page Down. The Num layer types numbers without Shift.
 ## Mac and Linux
 
 The keyboard detects the computer and changes Copy, Paste, Cut, screenshot and desktop shortcuts. The Copy and Cut keys
-glow white on Mac and orange on Linux. Fn + Q switches by hand.
+glow white on Mac and orange on Linux and Windows. Fn + Q switches by hand.
 
 ## Safety
 

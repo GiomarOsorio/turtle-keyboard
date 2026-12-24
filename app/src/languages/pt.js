@@ -33,6 +33,7 @@ LANGUAGES.pt = {
     "k.pcLayout": "Layout do computador",
     "k.pcLayoutText": "Nesta camada o Turtle é um teclado comum: o computador decide o que sai. Use nele o mesmo layout que você escolher aqui.",
     "k.macExt": "No Mac, estas letras precisam do layout “ABC – Extended”.",
+    "k.windows": "No Windows, estas letras ainda não funcionam: use a camada Universal.",
     "k.all": "Todas",
     "l.brightness": "Brilho",
     "l.speed": "Velocidade",

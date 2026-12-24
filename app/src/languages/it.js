@@ -33,6 +33,7 @@ LANGUAGES.it = {
     "k.pcLayout": "Layout del computer",
     "k.pcLayoutText": "Su questo livello la Turtle è una tastiera comune: decide il computer. Imposta lì lo stesso layout che scegli qui.",
     "k.macExt": "Su Mac queste lettere richiedono il layout “ABC – Extended”.",
+    "k.windows": "Su Windows queste lettere non funzionano ancora: usa il livello Universal.",
     "k.all": "Tutte",
     "l.brightness": "Luminosità",
     "l.speed": "Velocità",
