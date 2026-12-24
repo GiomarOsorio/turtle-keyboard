@@ -1,13 +1,13 @@
-// Generado por gen_letras.py desde las tablas de XKB y de Unicode CLDR. No editar a mano.
-// Cada paso: tecla HID en los 6 bits bajos, 0x40 = Shift, 0x80 = AltGr (Linux) u Option (Mac).
+// Generated from the XKB and Unicode CLDR tables. Do not edit by hand.
+// Each step: HID key in the low 6 bits, 0x40 = Shift, 0x80 = AltGr (Linux) or Option (Mac).
 #pragma once
 
 typedef struct {
-    uint16_t letra; // código Unicode; los acentos muertos usan el acento combinable
-    uint8_t  linux_min[2], linux_may[2], mac_min[2], mac_may[2];
-} letra_t;
+    uint16_t letter; // Unicode code; dead accents use the combining accent
+    uint8_t  linux_lower[2], linux_upper[2], mac_lower[2], mac_upper[2];
+} letter_t;
 
-static const letra_t PROGMEM letras[] = {
+static const letter_t PROGMEM letters[] = {
     {0x00A1, {0xDE, 0x00}, {0xDE, 0x00}, {0x9E, 0x00}, {0x9E, 0x00}}, // ¡
     {0x00A3, {0xE1, 0x00}, {0xE1, 0x00}, {0xA0, 0x00}, {0xA0, 0x00}}, // £
     {0x00A5, {0xAD, 0x00}, {0xAD, 0x00}, {0x9C, 0x00}, {0x9C, 0x00}}, // ¥

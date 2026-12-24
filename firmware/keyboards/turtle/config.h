@@ -1,24 +1,24 @@
 #pragma once
 
-// Doble toque al botón RESET de la YD-RP2040: entra al modo de carga.
+// Double tap on the RESET button of the YD-RP2040: enters loading mode.
 #define RP2040_BOOTLOADER_DOUBLE_TAP_RESET
 #define RP2040_BOOTLOADER_DOUBLE_TAP_RESET_TIMEOUT 500U
 
-// Con un switch USB: si el switch deja el teclado encendido, reinicia la mitad
-// conectada al cambiar de computadora para volver a detectar el sistema.
+// With a USB switch: if the switch keeps the keyboard powered, restart the connected
+// half when the computer changes, so that the system is detected again.
 #define OS_DETECTION_KEYBOARD_RESET
 
-// Los toques de Shift, Ctrl y Fn de los pulgares se olvidan a los 3 segundos.
+// Taps on the thumb Shift, Ctrl and Fn are forgotten after 3 seconds.
 #define ONESHOT_TIMEOUT 3000
 
-// LED por mitad.
+// LEDs per half.
 #define WS2812_LED_COUNT 38
 
-// Tope de luz de cada mitad: suma de rojo + verde + azul de sus 38 LED.
-// Toda la corriente pasa por un diodo de unos 200 mA. Con unos 16 mA por canal a
-// 255, 400 son unos 25 mA por mitad. No lo subas sin medir el consumo.
-#define TURTLE_LUZ_MAXIMA 400
+// Light limit of each half: sum of red + green + blue of its 38 LEDs.
+// All the current goes through a diode rated around 200 mA. At about 16 mA per channel
+// at 255, 400 is about 25 mA per half. Do not raise it without measuring.
+#define TURTLE_MAX_LIGHT 400
 
-// Un color guardado por tecla (76 LED x 3 bytes), que se copia a la otra mitad.
+// One saved color per key (76 LEDs x 3 bytes), copied to the other half.
 #define EECONFIG_KB_DATA_SIZE 228
-#define SPLIT_TRANSACTION_IDS_KB TURTLE_COPIAR_COLORES
+#define SPLIT_TRANSACTION_IDS_KB TURTLE_SYNC_COLORS

@@ -1,14 +1,14 @@
 # TURTLE KEYBOARD: IMPRESIÓN Y ARMADO
 
-Cantidad a imprimir: 1 de cada archivo de 3d/, y 8 de bisagra.stl.
+Cantidad a imprimir: 1 de cada archivo de 3d/, y 8 de hinge.stl.
 
 ## PIEZAS POR MITAD (no uses "reflejar": cada mitad tiene su archivo)
 
-      cubierta   212 x 225 mm   teclas hundidas y apoyapalmas; 38 encajes Plum Twist
-      casco      208 x 222 mm   mitad de abajo; USB-C y TRRS atrás, y cuna de la RP2040
-      base       159 x 208 mm   marco que queda en la mesa
-      puntal     43 x 80 mm     pata que fija el ángulo
-      bisagra    x4 por mitad (8 en total), la misma pieza para los dos lados
+      shell_top     212 x 225 mm   cubierta: teclas hundidas y apoyapalmas; 38 encajes Plum Twist
+      shell_bottom  208 x 222 mm   casco: mitad de abajo; USB-C y TRRS atrás, y cuna de la RP2040
+      base          159 x 208 mm   marco que queda en la mesa
+      prop          43 x 80 mm     puntal: pata que fija el ángulo
+      hinge         bisagra: x4 por mitad (8 en total), la misma pieza para los dos lados
 
 ## IMPRESIÓN (cama de 256 x 256 mm)
 
@@ -30,14 +30,14 @@ Cantidad a imprimir: 1 de cada archivo de 3d/, y 8 de bisagra.stl.
 
 ## SOPORTE
 
-Posiciones: plegado, 8, 14 y 20 grados. Empieza en 8; 14 es el valor estudiado (mira ergonomia.es.md). Levanta la mitad por el lado del
+Posiciones: plegado, 8, 14 y 20 grados. Empieza en 8; 14 es el valor estudiado (mira ergonomics.es.md). Levanta la mitad por el lado del
 pulgar, abre el puntal y métela en el par de ranuras del ángulo que quieras.
 Los pasadores M3 x 25 se enroscan en el plástico: apriétalos solo hasta que la
 bisagra gire sin juego.
 
 ## CONEXIÓN Y LUZ
 
-Sigue diagrama-de-conexion.pdf. Toda la corriente pasa por un diodo de unos
+Sigue wiring-diagram.es.pdf. Toda la corriente pasa por un diodo de unos
 200 mA de la YD-RP2040. El firmware limita la luz solo; comprueba con un medidor
 USB que el teclado entero no pase de 200 mA. Nunca pongas ni saques
 el cable TRRS con el USB enchufado. El firmware está en la
@@ -62,7 +62,7 @@ la cruz de esas keycaps entre.
 
 ## ANTES DE IMPRIMIR TODO
 
-1. Imprime la prueba de una tecla y prueba una Plum Twist.
+1. Imprime test_one_key.stl y prueba una Plum Twist.
 2. Imprime una base, un puntal y 4 bisagras, y prueba que giren y encajen.
 
 ## COMPROBADO EN LA COMPUTADORA

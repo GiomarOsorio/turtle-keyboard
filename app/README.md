@@ -3,6 +3,7 @@
 Desktop app for the Turtle Keyboard on Mac and Linux. Works offline. [En español](README.es.md)
 
 - **Keys:** see what every key does alone and with Shift, and change it with a click, on 6 layers.
+- **My languages:** turn on only the languages you write. Their letters show up ready to drag onto any key.
 - **Lighting:** 20 modes with a live preview, brightness, speed and color.
 - **Per-key colors:** paint on the drawing of the keyboard.
 - **Settings:** backup, original order, light, dark or automatic theme, and 16 languages.
@@ -14,7 +15,7 @@ npm install
 npm run demo     # no keyboard needed
 npm start        # with the keyboard
 npm test
-npm run empacar  # builds the installer in dist/
+npm run dist  # builds the installer in dist/
 ```
 
 GitHub also builds the `.dmg` and the `.AppImage`: Actions > App > latest run.
@@ -24,10 +25,10 @@ GitHub also builds the `.dmg` and the `.AppImage`: Actions > App > latest run.
 
 ## Add or fix a language
 
-Copy `src/idiomas/en.js`, translate the values and add the file to the list in `src/index.html`.
+Copy `src/languages/en.js`, translate the values and add the file to the list in `src/index.html`.
 Keep `{names}` as they are. In `"Short|Long"`, the short part goes on the key. `npm test` checks that nothing is missing.
 
 ## Files
 
-`main.js` opens the window. `src/teclado.js` talks to the keyboard (VIA protocol, plus channel 0 for per-key colors).
-`src/datos.js` holds the key positions, key codes and computer layouts, generated from the 3D model, the firmware and XKB.
+`main.js` opens the window. `src/keyboard.js` talks to the keyboard (VIA protocol, plus channel 0 for per-key colors).
+`src/data.js` holds the key positions, key codes and computer layouts, generated from the 3D model, the firmware and XKB.

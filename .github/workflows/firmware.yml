@@ -4,14 +4,14 @@ on:
     paths: ['firmware/**', '.github/workflows/firmware.yml']
   workflow_dispatch:
 jobs:
-  compilar:
+  build:
     runs-on: ubuntu-latest
     container: ghcr.io/qmk/qmk_cli
     steps:
       - uses: actions/checkout@v7
         with:
           path: turtle
-      - name: Descargar QMK
+      - name: Download QMK
         run: |
           git config --global --add safe.directory '*'
           git init -q qmk
@@ -21,17 +21,17 @@ jobs:
           git checkout -q FETCH_HEAD
           git submodule update --init --recursive --depth 1
           cp -r ../turtle/firmware/keyboards/turtle keyboards/
-      - name: Compilar las dos mitades
+      - name: Build both halves
         working-directory: qmk
         run: |
-          mkdir ../salida
-          for lado in izquierda derecha; do
+          mkdir ../output
+          for side in left right; do
             make clean
-            make turtle:default LADO=$lado
-            cp .build/turtle_default.uf2 ../salida/turtle-$lado.uf2
+            make turtle:default SIDE=$side
+            cp .build/turtle_default.uf2 ../output/turtle-$side.uf2
           done
       - uses: actions/upload-artifact@v7
         with:
           name: turtle-firmware
-          path: salida/*.uf2
+          path: output/*.uf2
           if-no-files-found: error

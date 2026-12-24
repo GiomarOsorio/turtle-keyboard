@@ -4,12 +4,12 @@ Este es el código. Falta compilarlo para obtener los dos archivos .uf2.
 ## COMPILAR
 
 En GitHub: pestaña "Actions" > Firmware > el último resultado en verde > "turtle-firmware".
-Trae turtle-izquierda.uf2 y turtle-derecha.uf2.
+Trae turtle-left.uf2 y turtle-right.uf2.
 
 En tu computadora, con QMK instalado: copia keyboards/turtle dentro de qmk_firmware/keyboards y corre:
 
-    make turtle:default LADO=izquierda
-    make turtle:default LADO=derecha
+    make turtle:default SIDE=left
+    make turtle:default SIDE=right
 
 ## CARGARLO (una mitad a la vez, con el cable TRRS desconectado)
 
@@ -85,7 +85,7 @@ Fn+Espacio: siguiente idioma de la computadora.
 
 1. Letras latinas (ç, ß, ø, ğ, ł, ő...): asígnalas a cualquier tecla con Turtle Config. En Mac
 
-       necesitan la distribución ABC - Extended. En el keymap se escriben LETRA(0x00E7).
+       necesitan la distribución ABC - Extended. En el keymap se escriben LETTER(0x00E7).
        No están ș y ț rumanas ni ẞ mayúscula, porque la distribución de Linux no las tiene.
 
 2. Cualquier otro idioma (ruso, árabe, hindi, japonés, coreano...): prende la capa Universal
@@ -103,7 +103,7 @@ Fn+, y Fn+O: brillo.  Fn+. y Fn+E: color.  Fn+P y Fn+U: saturación.
 color, lluvia de píxeles, mapa de calor, lluvia Matrix, se prende al tocar, onda
 al tocar, estrellas y río.
 El teclado suma la luz de cada mitad y la baja sola si pasa del tope
-(TURTLE_LUZ_MAXIMA en config.h). Por eso los modos con pocas teclas prendidas se
+(TURTLE_MAX_LIGHT en config.h). Por eso los modos con pocas teclas prendidas se
 ven más fuertes. No subas ese número sin medir: el diodo aguanta unos 200 mA.
 
 ## CAMBIAR TECLAS Y LUZ EN VIVO

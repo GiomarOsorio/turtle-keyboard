@@ -1,8 +1,8 @@
 {
   "name": "turtle-config",
   "productName": "Turtle Config",
-  "version": "0.2.0",
-  "description": "Configura las teclas, la luz y los colores del Turtle Keyboard",
+  "version": "0.3.0",
+  "description": "Change the keys, lighting and colors of the Turtle Keyboard",
   "author": "Giomar Osorio",
   "license": "SEE LICENSE IN LICENSE",
   "private": true,
@@ -11,7 +11,7 @@
     "start": "electron .",
     "demo": "electron . --demo",
     "test": "node --test",
-    "empacar": "electron-builder --publish never"
+    "dist": "electron-builder --publish never"
   },
   "devDependencies": {
     "electron": "45.8.2",

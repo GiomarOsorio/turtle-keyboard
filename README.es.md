@@ -12,14 +12,14 @@ Viene con Programmer Dvorak, para Mac y Linux. [In English](README.md)
 
 | Carpeta | Qué trae |
 |---|---|
-| [`3d/`](3d) | Archivos STL. Imprime uno de cada uno, y 8 de `bisagra.stl` |
-| [`docs/`](docs) | [Ergonomía y evidencia](docs/ergonomia.es.md). Diagrama de conexión, lista de compras y [guía de armado](docs/armado.es.md) |
+| [`3d/`](3d) | Archivos STL. Imprime uno de cada uno, y 8 de `hinge.stl` |
+| [`docs/`](docs) | [Ergonomía y evidencia](docs/ergonomics.es.md). [Diagrama de conexión](docs/wiring-diagram.es.pdf), [lista de compras](docs/shopping-list.es.xlsx) y [guía de armado](docs/assembly.es.md) |
 | [`firmware/`](firmware) | Firmware QMK para dos YD-RP2040 ([guía](firmware/README.es.md)) |
 | [`app/`](app) | Turtle Config: cambia teclas, luz y colores, en 16 idiomas |
 
 ## Ergonomía
 
-![Las dos mitades y el soporte plegable](docs/img/vistas.png)
+![Las dos mitades y el soporte plegable](docs/img/overview.png)
 
 | Característica | Valor | Por qué |
 |---|---|---|
@@ -29,7 +29,7 @@ Viene con Programmer Dvorak, para Mac y Linux. [In English](README.md)
 | Apoyapalmas | 2° | Sigue a las teclas, así no dobla la muñeca |
 | Modificadores | También en los pulgares, con un toque | Menos trabajo para el meñique (razonamiento, sin probar) |
 
-**[Lee la evidencia, cómo ajustarlo y las 19 referencias](docs/ergonomia.es.md).**
+**[Lee la evidencia, cómo ajustarlo y las 19 referencias](docs/ergonomics.es.md).**
 
 No es un dispositivo médico. Nadie lo ha probado con personas, y las revisiones no han demostrado que los teclados
 ergonómicos traten el túnel carpiano. Para el túnel cubital importa más la posición del codo que el teclado. Consulta a un
@@ -37,8 +37,9 @@ profesional si tienes adormecimiento, hormigueo o debilidad.
 
 ## Idiomas
 
-1. **Letras latinas** como ç, ß, ø, ğ, ł u ő: ponlas en cualquier tecla con Turtle Config. El teclado las escribe en Mac y
-   Linux. Son más de 100 letras y acentos.
+1. **Letras latinas** como ñ, ç, ß, ø, ğ, ł u ő: en Turtle Config, prende los idiomas que escribes y arrastra sus letras a
+   cualquier tecla. Ahí también están `<`, `>` y los demás símbolos que cambian de lugar según la distribución. El teclado las
+   escribe en Mac y Linux.
 2. **Cualquier otro idioma**, como ruso, árabe, hindi, japonés o coreano: oprime Fn + A para la capa Universal y elige la
    distribución de ese idioma en la computadora. La app muestra las letras de 67 distribuciones.
 3. Fn + Espacio cambia al siguiente idioma de la computadora.
@@ -71,7 +72,7 @@ Las traducciones se escribieron con IA y no las ha revisado un hablante nativo. 
 - **Todo, menos lo de abajo:** [MITNC-1.0](LICENSE) (MIT + NO CLAUDE). Permisos tipo MIT para todos menos Anthropic. El
   código se puede ver y usar, pero no es "open source" según la OSI.
 - **`firmware/`:** [GPL-2.0-or-later](firmware/LICENSE), porque se basa en QMK.
-- **Fira Sans:** [SIL Open Font License 1.1](app/src/fuentes/OFL.txt).
+- **Fira Sans:** [SIL Open Font License 1.1](app/src/fonts/OFL.txt).
 - **`3d/`:** diseño propio. La forma del encaje Plum Twist viene de
   [Cosmos](https://github.com/rianadon/Cosmos-Keyboards) (CC0 1.0).
 

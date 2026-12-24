@@ -12,14 +12,14 @@ Programmer Dvorak by default, on Mac and Linux. [En español](README.es.md)
 
 | Folder | What is inside |
 |---|---|
-| [`3d/`](3d) | STL files. Print one of each, and 8 of `bisagra.stl` |
-| [`docs/`](docs) | [Ergonomics and evidence](docs/ergonomics.md). Wiring diagram, shopping list and assembly guide (in Spanish) |
-| [`firmware/`](firmware) | QMK firmware for two YD-RP2040 boards ([guide in Spanish](firmware/README.es.md)) |
+| [`3d/`](3d) | STL files. Print one of each, and 8 of `hinge.stl` |
+| [`docs/`](docs) | [Ergonomics and evidence](docs/ergonomics.md), [assembly guide](docs/assembly.md), [wiring diagram](docs/wiring-diagram.pdf) and [shopping list](docs/shopping-list.xlsx) |
+| [`firmware/`](firmware) | QMK firmware for two YD-RP2040 boards ([guide](firmware/README.md)) |
 | [`app/`](app) | Turtle Config: change keys, lighting and colors, in 16 languages |
 
 ## Ergonomics
 
-![The two halves and the folding stand](docs/img/vistas.png)
+![The two halves and the folding stand](docs/img/overview.png)
 
 | Feature | Value | Why |
 |---|---|---|
@@ -37,8 +37,9 @@ numbness, tingling or weakness.
 
 ## Languages
 
-1. **Latin letters** such as ç, ß, ø, ğ, ł or ő: put them on any key with Turtle Config. The keyboard types them on
-   Mac and Linux. More than 100 letters and accents.
+1. **Latin letters** such as ñ, ç, ß, ø, ğ, ł or ő: in Turtle Config, turn on the languages you write and drag their
+   letters onto any key. `<`, `>` and the other symbols that layouts move around are there too. The keyboard types them on
+   Mac and Linux.
 2. **Any other language**, such as Russian, Arabic, Hindi, Japanese or Korean: press Fn + A for the Universal layer and
    choose that language's layout on the computer. The app shows the legends of 67 layouts.
 3. Fn + Space switches the computer to its next language.
@@ -77,7 +78,7 @@ The translations were written with AI and have not been reviewed by native speak
 - **Everything except the items below:** [MITNC-1.0](LICENSE) (MIT + NO CLAUDE). MIT-style terms for everyone except
   Anthropic. This is source-available, not OSI open source.
 - **`firmware/`:** [GPL-2.0-or-later](firmware/LICENSE), because it is built on QMK.
-- **Fira Sans:** [SIL Open Font License 1.1](app/src/fuentes/OFL.txt).
+- **Fira Sans:** [SIL Open Font License 1.1](app/src/fonts/OFL.txt).
 - **`3d/`:** original design. The Plum Twist socket shape comes from
   [Cosmos](https://github.com/rianadon/Cosmos-Keyboards) (CC0 1.0).
 

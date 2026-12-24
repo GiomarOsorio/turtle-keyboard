@@ -1,11 +1,11 @@
-# Prueba la app y arma el instalador para Mac (.dmg) y Linux (.AppImage).
+# Tests the app and builds the installer for Mac (.dmg) and Linux (.AppImage).
 name: App
 on:
   push:
     paths: ['app/**', '.github/workflows/app.yml']
   workflow_dispatch:
 jobs:
-  empacar:
+  package:
     strategy:
       matrix:
         os: [macos-latest, ubuntu-latest]
@@ -19,7 +19,7 @@ jobs:
         with: { node-version: 24 }
       - run: npm install
       - run: npm test
-      - run: npm run empacar
+      - run: npm run dist
       - uses: actions/upload-artifact@v7
         with:
           name: turtle-config-${{ matrix.os }}

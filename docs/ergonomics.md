@@ -1,6 +1,6 @@
 # Ergonomics and evidence
 
-[En español](ergonomia.es.md)
+[En español](ergonomics.es.md)
 
 The Turtle Keyboard is designed to reduce the postures and loads linked to two nerve problems:
 

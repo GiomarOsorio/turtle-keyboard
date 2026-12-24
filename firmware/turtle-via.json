@@ -11,105 +11,105 @@
  ],
  "customKeycodes": [
   {
-   "name": "Copiar",
-   "title": "Copiar",
-   "shortName": "Copiar"
+   "name": "Copy",
+   "title": "Copy",
+   "shortName": "Copy"
   },
   {
-   "name": "Pegar",
-   "title": "Pegar",
-   "shortName": "Pegar"
+   "name": "Paste",
+   "title": "Paste",
+   "shortName": "Paste"
   },
   {
-   "name": "Cortar",
-   "title": "Cortar",
-   "shortName": "Cortar"
+   "name": "Cut",
+   "title": "Cut",
+   "shortName": "Cut"
   },
   {
-   "name": "Deshacer",
-   "title": "Deshacer",
-   "shortName": "Deshacer"
+   "name": "Undo",
+   "title": "Undo",
+   "shortName": "Undo"
   },
   {
-   "name": "Captura",
-   "title": "Captura de pantalla",
-   "shortName": "Captura"
+   "name": "Shot",
+   "title": "Screenshot",
+   "shortName": "Shot"
   },
   {
-   "name": "Ventanas",
-   "title": "Vista de ventanas",
-   "shortName": "Ventanas"
+   "name": "Windows",
+   "title": "Window overview",
+   "shortName": "Windows"
   },
   {
-   "name": "Escr\n←",
-   "title": "Escritorio a la izquierda",
-   "shortName": "Escr\n←"
+   "name": "Desk\n←",
+   "title": "Desktop on the left",
+   "shortName": "Desk\n←"
   },
   {
-   "name": "Escr\n→",
-   "title": "Escritorio a la derecha",
-   "shortName": "Escr\n→"
+   "name": "Desk\n→",
+   "title": "Desktop on the right",
+   "shortName": "Desk\n→"
   },
   {
-   "name": "Inicio",
-   "title": "Inicio de línea",
-   "shortName": "Inicio"
+   "name": "Home",
+   "title": "Start of line",
+   "shortName": "Home"
   },
   {
-   "name": "Fin",
-   "title": "Fin de línea",
-   "shortName": "Fin"
+   "name": "End",
+   "title": "End of line",
+   "shortName": "End"
   },
   {
    "name": "ñ",
-   "title": "Eñe",
+   "title": "N with tilde",
    "shortName": "ñ"
   },
   {
    "name": "´",
-   "title": "Tilde",
+   "title": "Acute accent",
    "shortName": "´"
   },
   {
    "name": "¿",
-   "title": "Abre pregunta",
+   "title": "Opening question mark",
    "shortName": "¿"
   },
   {
    "name": "¡",
-   "title": "Abre exclamación",
+   "title": "Opening exclamation mark",
    "shortName": "¡"
   },
   {
    "name": "Mac\nLinux",
-   "title": "Cambiar computadora a mano",
+   "title": "Switch computer by hand",
    "shortName": "Mac\nLinux"
   },
   {
-   "name": "Luz",
-   "title": "Prender o apagar la luz",
-   "shortName": "Luz"
+   "name": "Lights",
+   "title": "Turn the lights on or off",
+   "shortName": "Lights"
   },
   {
    "name": "Mac\nISO",
-   "title": "Arreglar ` y ~ en Mac",
+   "title": "Fix ` and ~ on Mac",
    "shortName": "Mac\nISO"
   },
   {
-   "name": "Idioma",
-   "title": "Siguiente idioma de la computadora",
-   "shortName": "Idioma"
+   "name": "Lang",
+   "title": "Next language on the computer",
+   "shortName": "Lang"
   }
  ],
  "menus": [
   {
-   "label": "Luz",
+   "label": "Lights",
    "content": [
     {
-     "label": "Luz",
+     "label": "Lights",
      "content": [
       {
-       "label": "Brillo",
+       "label": "Brightness",
        "type": "range",
        "options": [
         0,
@@ -122,7 +122,7 @@
        ]
       },
       {
-       "label": "Modo",
+       "label": "Mode",
        "type": "dropdown",
        "content": [
         "id_qmk_rgb_matrix_effect",
@@ -131,89 +131,89 @@
        ],
        "options": [
         [
-         "Color fijo",
+         "Solid color",
          1
         ],
         [
-         "Respiración",
+         "Breathing",
          2
         ],
         [
-         "Arcoíris todo junto",
+         "Whole-board rainbow",
          3
         ],
         [
-         "Ola arcoíris de lado",
+         "Sideways rainbow wave",
          4
         ],
         [
-         "Ola arcoíris vertical",
+         "Vertical rainbow wave",
          5
         ],
         [
-         "Ola en flecha",
+         "Chevron wave",
          6
         ],
         [
-         "Ola hacia el centro",
+         "Inward wave",
          7
         ],
         [
-         "Molino",
+         "Pinwheel",
          8
         ],
         [
-         "Espiral",
+         "Spiral",
          9
         ],
         [
-         "Gotas",
+         "Raindrops",
          10
         ],
         [
-         "Gotas de colores",
+         "Colorful raindrops",
          11
         ],
         [
-         "Ola de un color",
+         "Single-color wave",
          12
         ],
         [
-         "Lluvia de píxeles",
+         "Pixel rain",
          13
         ],
         [
-         "Mapa de calor al escribir",
+         "Heat map",
          14
         ],
         [
-         "Lluvia Matrix",
+         "Matrix rain",
          15
         ],
         [
-         "Se prende al tocar",
+         "Light on press",
          16
         ],
         [
-         "Onda al tocar",
+         "Ripple on press",
          17
         ],
         [
-         "Estrellas",
+         "Stars",
          18
         ],
         [
-         "Río",
+         "River",
          19
         ],
         [
-         "Colores por tecla",
+         "Per-key colors",
          20
         ]
        ]
       },
       {
-       "label": "Velocidad",
+       "label": "Speed",
        "type": "range",
        "options": [
         0,
