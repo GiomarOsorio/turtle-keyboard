@@ -28,7 +28,7 @@ app.whenReady().then(() => {
   // Only HID is allowed, and only for the Turtle. That way no device picker ever shows up.
   const s = session.defaultSession;
   s.setPermissionCheckHandler((_w, permission, origin, details) => permission === 'hid' && isOwn(details.securityOrigin || origin));
-  s.setPermissionRequestHandler((_w, _permiso, respond) => respond(false));
+  s.setPermissionRequestHandler((_w, _permission, respond) => respond(false));
   s.setDevicePermissionHandler((d) => d.deviceType === 'hid' && isOwn(d.origin) && d.device.vendorId === VID && d.device.productId === PID);
   if (process.platform === 'darwin') Menu.setApplicationMenu(Menu.buildFromTemplate([{ role: 'appMenu' }, { role: 'editMenu' }, { role: 'windowMenu' }]));
   else Menu.setApplicationMenu(null);

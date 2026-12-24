@@ -1,0 +1,93 @@
+# Looks for vulnerable packages, secrets, unsafe code and unsafe workflows. Also every Monday, because new holes are found in old code.
+name: Security
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: '23 9 * * 1'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: security-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  packages:
+    name: Known vulnerabilities in packages
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 24, package-manager-cache: false }
+      - run: npm install --ignore-scripts --no-audit
+      - run: npm audit --audit-level=moderate
+      - name: Package signatures
+        if: always()
+        run: for try in 1 2 3; do npm audit signatures && exit 0; echo "Try $try failed"; sleep 15; done; exit 1 # the npm server sometimes answers badly
+      - name: OSV database
+        if: always()
+        run: go run github.com/google/osv-scanner/v2/cmd/osv-scanner@v2.8.1 scan source --lockfile package-lock.json
+  secrets:
+    name: Passwords and keys, in the whole history
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false, fetch-depth: 0 }
+      - run: go run github.com/zricethezav/gitleaks/v8@v8.30.1 git --redact --verbose .
+  code:
+    name: Unsafe code
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with: { python-version: '3.13' }
+      - run: pip install semgrep==1.190.0
+      # The app does not use jQuery: append() is the one of the browser, which does not read HTML.
+      - name: App, scripts and firmware
+        run: semgrep scan --metrics=off --error --exclude-rule javascript.jquery.security.audit.jquery-insecure-method.jquery-insecure-method --config p/javascript --config p/nodejs --config p/electron-desktop-app --config p/security-audit --config p/secrets --config p/python --config p/c
+      - name: C in the firmware, and shell
+        if: always()
+        run: |
+          sudo apt-get update -q && sudo apt-get install -yq cppcheck shellcheck
+          cppcheck --enable=warning,portability --suppress=missingInclude --suppress=missingIncludeSystem --error-exitcode=1 -DTURTLE_IS_LEFT=1 -DSPLIT_KEYBOARD -DRGB_MATRIX_ENABLE firmware/keyboards/turtle
+          shellcheck firmware/test/run.sh
+  workflows:
+    name: Unsafe workflows
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with: { python-version: '3.13' }
+      - run: go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.12
+      - run: pip install zizmor==1.33.1 && zizmor --offline --min-severity=low .github
+        if: always()
+  codeql:
+    name: CodeQL
+    if: ${{ !github.event.repository.private }} # GitHub only offers it for free on public repositories
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      security-events: write
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [javascript-typescript, python, actions]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          languages: ${{ matrix.language }}
+          queries: security-extended
+      - uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7

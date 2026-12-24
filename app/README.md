@@ -23,6 +23,18 @@ GitHub also builds the `.dmg` and the `.AppImage`: Actions > App > latest run.
 - **Mac:** the app is not signed by Apple. Open it once, then allow it in System Settings > Privacy & Security.
 - **Linux:** `sudo cp 59-turtle.rules /etc/udev/rules.d/ && sudo udevadm control --reload-rules && sudo udevadm trigger`
 
+## Tests
+
+| Command | What it checks |
+|---|---|
+| `npm test` | The code without a window. Fails below 100% of lines, branches and functions |
+| `npm run test:ui` | The interface in Chromium with a simulated keyboard. Fails below 100% of `app.js`. The first time: `npx playwright install chromium` |
+| `npm run test:e2e` | The real app: a full session, and that a page can not reach your computer or the internet |
+
+GitHub runs them all on every change to the app, and the last one on the installers for Mac and Linux. It also tests the firmware in a
+simulator, checks the 3D parts and the documents, and looks for vulnerable packages, leaked passwords and unsafe code.
+Nothing here replaces trying it on a real keyboard.
+
 ## Add or fix a language
 
 Copy `src/languages/en.js`, translate the values and add the file to the list in `src/index.html`.

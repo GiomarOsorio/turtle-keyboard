@@ -65,7 +65,7 @@
         onpointerenter: (ev) => { if (ev.buttons === 1 && e.view === 'colors') paint(t); },
         ondragover: (ev) => { if (e.dragged && e.view === 'keys') { ev.preventDefault(); g.classList.add('over'); } },
         ondragleave: () => g.classList.remove('over'),
-        ondrop: (ev) => { ev.preventDefault(); g.classList.remove('over'); if (e.dragged) { e.selected = t; assign(e.dragged); } },
+        ondrop: (ev) => { ev.preventDefault(); g.classList.remove('over'); if (!e.dragged) return; if (!e.selected) e.group = 'q.mine'; e.selected = t; assign(e.dragged); }, // keeps the same letters at hand
         onkeydown: (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); onPress(t); } } },
       box('side', t.w, t.h, 0, 0, 2.8), box('face', t.w - 2, t.h - 2.6, 0, -0.7, 2.4), box('tint', t.w - 2, t.h - 2.6, 0, -0.7, 2.4),
       h('svg:circle', { class: 'mark', cx: t.w / 2 - 3.2, cy: -t.h / 2 + 2.7, r: 1 }));
@@ -115,7 +115,7 @@
   let last = 0;
   function animate(now) {
     const light = e.view === 'light' || e.view === 'colors';
-    if (light && e.light && now - last > 40) {
+    if (light && e.phase === 'ready' && now - last > 40) {
       last = now;
       const t = motion ? (now - t0) / 1000 : 0.4;
       const l = e.view === 'colors' ? { mode: 20, brightness: 255, speed: 0, hue: 0, saturation: 0 } : e.light;
@@ -314,7 +314,7 @@
     }, tx('s.loaded'));
   }
   function settingsPanel(p) {
-    const file = h('input', { type: 'file', accept: '.json', hidden: true, onchange: (ev) => ev.target.files[0] && importBackup(ev.target.files[0]) });
+    const file = h('input', { type: 'file', accept: '.json', hidden: true, onchange: async (ev) => { await importBackup(ev.target.files[0]); ev.target.value = ''; } });
     const changes = DATA.keys.reduce((n, t) => n + [0, 1, 2, 3, 4, 5].filter((c) => e.keys[c][keyIndex(t)] !== DATA.factory[c][keyIndex(t)]).length, 0);
     const restore = button(tx('a.restore'), () => {
       if (restore.dataset.sure) { delete restore.dataset.sure; return attempt(async () => { await setKeys(DATA.factory); drawAll(); }, tx('s.original')); }
@@ -345,7 +345,7 @@
     const used = window.I18n.use(i);
     store.put('language', used);
     document.documentElement.lang = used; document.documentElement.dir = window.I18n.dir;
-    setTheme(e.theme || 'auto'); drawAll();
+    setTheme(e.theme); drawAll();
   }
 
   // ---------------------------------------------------------------- general
@@ -414,11 +414,11 @@
   document.querySelectorAll('nav button').forEach((b) => b.addEventListener('click', () => { e.view = b.dataset.view; drawAll(); }));
   night.addEventListener('change', () => { if (e.theme === 'auto') setTheme('auto'); });
   e.theme = store.get('theme') || 'auto';
-  const pcLayout = store.get('pcLayout');
+  const pcLayout = store.get('layout');
   if (DATA.layouts.list.some((d) => d[0] === pcLayout)) e.pcLayout = pcLayout;
   // The first time, the languages of the computer.
   try { e.langs = JSON.parse(store.get('langs')); } catch (_) { e.langs = null; }
-  if (!Array.isArray(e.langs)) e.langs = DATA.languages.filter((l) => (navigator.languages || []).some((n) => l.codes.includes(n.toLowerCase()) || l.codes.includes(n.toLowerCase().split('-')[0]))).map((l) => l.name);
+  if (!Array.isArray(e.langs)) e.langs = DATA.languages.filter((l) => navigator.languages.some((n) => l.codes.includes(n.toLowerCase()) || l.codes.includes(n.toLowerCase().split('-')[0]))).map((l) => l.name);
   createDrawing(); requestAnimationFrame(animate);
   document.fonts.load('500 20px Fira').then(drawLabels);
   setLanguage(store.get('language') || window.I18n.preferred(navigator.languages));

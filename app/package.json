@@ -10,18 +10,51 @@
   "scripts": {
     "start": "electron .",
     "demo": "electron . --demo",
-    "test": "node --test",
+    "test": "node --test --experimental-test-coverage --test-coverage-include=src/*.js --test-coverage-include=main.js --test-coverage-lines=100 --test-coverage-branches=100 --test-coverage-functions=100 test/unit/*.test.js",
+    "test:ui": "node --test test/ui/app.test.js",
+    "test:e2e": "node --test test/e2e/app.test.js",
     "dist": "electron-builder --publish never"
   },
   "devDependencies": {
     "electron": "45.8.2",
-    "electron-builder": "^26.0.0"
+    "electron-builder": "^26.0.0",
+    "playwright": "1.63.0"
+  },
+  "overrides": {
+    "minimatch@>=7 <11.0.8": "^11.0.8",
+    "semver@>=7 <7.8.6": "^7.8.6",
+    "tar": "^8.0.2"
   },
   "build": {
     "appId": "io.github.giomarosorio.TurtleConfig",
-    "files": ["main.js", "src/**", "build/icon.png"],
-    "extraResources": ["59-turtle.rules"],
-    "mac": { "target": [{ "target": "dmg", "arch": ["arm64", "x64"] }], "category": "public.app-category.utilities", "identity": "-", "hardenedRuntime": false },
-    "linux": { "target": ["AppImage"], "category": "Utility", "maintainer": "Giomar Osorio" }
+    "files": [
+      "main.js",
+      "src/**",
+      "build/icon.png"
+    ],
+    "extraResources": [
+      "59-turtle.rules"
+    ],
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        }
+      ],
+      "category": "public.app-category.utilities",
+      "identity": "-",
+      "hardenedRuntime": false
+    },
+    "linux": {
+      "target": [
+        "AppImage"
+      ],
+      "category": "Utility",
+      "maintainer": "Giomar Osorio"
+    }
   }
 }

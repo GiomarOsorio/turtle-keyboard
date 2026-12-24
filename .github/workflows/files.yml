@@ -1,0 +1,24 @@
+# Checks the 3D parts and the documents.
+name: Files
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: files-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  files:
+    name: 3D parts and documents
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - name: STL files are closed, mirrored and fit the printer
+        run: python3 tests/check_stl.py
+      - name: Links, translations and file names
+        if: always()
+        run: python3 tests/check_docs.py

@@ -56,6 +56,11 @@ Windows: usa la capa Universal. Las letras propias del teclado todavía no funci
 Shift, Ctrl y Fn también están en los pulgares. Un toque sirve solo para la próxima tecla; mantenidos, funcionan como
 siempre. Fn + flechas da Inicio, Fin, Re Pág y Av Pág. La capa Núm escribe números sin Shift.
 
+## Mac y Linux
+
+El teclado detecta la computadora y cambia los atajos de Copiar, Pegar, Cortar, captura y escritorios. Las teclas Copiar y Cortar
+se ven blancas en Mac y naranjas en Linux. Fn + Q cambia a mano.
+
 ## Seguridad
 
 - Nunca pongas ni saques el cable TRRS con el USB conectado.

@@ -1,26 +1,65 @@
-# Tests the app and builds the installer for Mac (.dmg) and Linux (.AppImage).
+# Tests the app and, only if everything passes, builds and tries the installers for Mac (.dmg) and Linux (.AppImage).
 name: App
 on:
   push:
     paths: ['app/**', '.github/workflows/app.yml']
+  pull_request:
+    paths: ['app/**', '.github/workflows/app.yml']
   workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: app-${{ github.ref }}
+  cancel-in-progress: true
+defaults:
+  run:
+    working-directory: app
 jobs:
-  package:
-    strategy:
-      matrix:
-        os: [macos-latest, ubuntu-latest]
-    runs-on: ${{ matrix.os }}
-    defaults:
-      run:
-        working-directory: app
+  unit:
+    name: Unit tests, 100% coverage
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v6
-        with: { node-version: 24 }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 24, package-manager-cache: false }
+      - run: npm test # needs no packages
+  ui:
+    name: Interface tests in Chromium, 100% coverage
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 24, package-manager-cache: false }
+      - run: npm install --ignore-scripts
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:ui
+  package:
+    name: Installer and end-to-end tests
+    needs: [unit, ui]
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-latest, app: dist/linux-unpacked/turtle-config }
+          - { os: macos-latest, app: dist/mac-arm64/Turtle Config.app/Contents/MacOS/Turtle Config }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 24, package-manager-cache: false }
       - run: npm install
-      - run: npm test
       - run: npm run dist
-      - uses: actions/upload-artifact@v7
+      - name: Use the packaged app like a person would
+        env:
+          TURTLE_APP: ${{ github.workspace }}/app/${{ matrix.app }}
+        run: ${{ runner.os == 'Linux' && 'xvfb-run -a' || '' }} npm run test:e2e
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: turtle-config-${{ matrix.os }}
           path: |

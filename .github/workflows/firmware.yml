@@ -1,16 +1,27 @@
+# Tests the firmware in the QMK simulator and, only if it passes, builds the .uf2 of each half.
 name: Firmware
 on:
   push:
     paths: ['firmware/**', '.github/workflows/firmware.yml']
+  pull_request:
+    paths: ['firmware/**', '.github/workflows/firmware.yml']
   workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: firmware-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   build:
+    name: Simulator, 100% of the lines, and build
     runs-on: ubuntu-latest
-    container: ghcr.io/qmk/qmk_cli
+    timeout-minutes: 30
+    container: ghcr.io/qmk/qmk_cli # zizmor: ignore[unpinned-images] QMK only keeps the latest compiler image
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           path: turtle
+          persist-credentials: false
       - name: Download QMK
         run: |
           git config --global --add safe.directory '*'
@@ -20,17 +31,19 @@ jobs:
           git fetch -q --depth 1 origin 8994cbebf5784968a835ca128e154bf2ea82a5c5
           git checkout -q FETCH_HEAD
           git submodule update --init --recursive --depth 1
-          cp -r ../turtle/firmware/keyboards/turtle keyboards/
+      - name: Test in the simulator
+        run: turtle/firmware/test/run.sh qmk
       - name: Build both halves
         working-directory: qmk
         run: |
+          git checkout -q -- .
           mkdir ../output
           for side in left right; do
             make clean
             make turtle:default SIDE=$side
             cp .build/turtle_default.uf2 ../output/turtle-$side.uf2
           done
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: turtle-firmware
           path: output/*.uf2
