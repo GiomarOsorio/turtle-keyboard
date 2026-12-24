@@ -486,10 +486,11 @@
   async function setKeys(next) {
     for (const [c, codes] of Object.entries(next)) for (const t of DATA.keys) { const i = keyIndex(t); if (e.keys[c][i] !== codes[i]) { await e.kb.setKey(+c, t.f, t.c, codes[i]); e.keys[c][i] = codes[i]; } }
   }
-  // Leaves the keyboard with exactly these layers.
-  async function setLayers(layers) {
+  // Leaves the keyboard with exactly these layers, and with these macros if there are any.
+  async function setLayers(layers, macros) {
     await readLayers();
     if (layers.length * e.space.each > e.space.total) throw new Error(tx('x.space')); // checked before touching anything
+    if (macros) { await e.kb.saveMacros(macros); setMacros(macros); } // this checks their space too, before writing
     const wanted = layers.map((l) => l.place);
     for (const p of e.places.filter((x) => !wanted.includes(x))) await e.kb.deleteLayer(p);
     for (const l of layers) if (!e.places.includes(l.place)) await e.kb.addLayer(l.place, l.name); else if (isMine(l.place) && e.names[l.place] !== cutName(l.name)) await e.kb.renameLayer(l.place, l.name);
@@ -500,8 +501,7 @@
     await attempt(async () => {
       let c; try { c = JSON.parse(await file.text()); } catch (_) { throw new Error(tx('x.backup')); }
       checkBackup(c);
-      if (c.version === 5) { await e.kb.saveMacros(c.macros); setMacros(c.macros); } // before the rest: it says if they do not fit
-      await setLayers(c.layers);
+      await setLayers(c.layers, c.version === 5 ? c.macros : null);
       e.colors = c.colors; await e.kb.setColors(e.colors, e.colors.map((_, i) => i)); await e.kb.saveColors();
       e.light = c.light; await e.kb.setLight('mode', c.light.mode); await e.kb.setLight('brightness', c.light.brightness); await e.kb.setLight('speed', c.light.speed); await e.kb.setLight('color', c.light.hue, c.light.saturation); await e.kb.saveLight();
       drawAll();

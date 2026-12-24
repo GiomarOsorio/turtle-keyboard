@@ -218,6 +218,7 @@ ui('per-key colors: brush, drag, groups and undo', {}, async (page) => {
   await page.evaluate(() => { window.turtle.silent = true; }); await page.click('text="Paint all"'); await notice(page, /did not answer/);
 });
 
+const withMacros = (...all) => Array.from({ length: 32 }, (_, i) => all[i] || null);
 ui('backup: saves, restores the original order and loads it back', {}, async (page) => {
   await status(page, 'Connected to Linux'); await page.key('A').click(); await page.click('[data-group="q.letters"]'); await page.click('.options >> text="Z"'); await keyIs(page, 0, A, 0x1D);
   await page.locator('.key').first().click(); await view(page, 3); await page.locator('.key').first().click(); // keys do nothing here
@@ -239,15 +240,27 @@ ui('backup: brings back the layers, their names and nothing else', {}, async (pa
 ui('backup: one that does not fit changes nothing', {}, async (page) => {
   await status(page, 'Connected to Linux'); await view(page, 3); const file = path.join(tmp, 'big.json');
   await page.evaluate(() => { const s = window.turtle.sim, get = s.onReceive, send = s.send.bind(s); s.send = async (p) => { const old = s.onReceive; s.onReceive = (d) => { if (d[0] === 8 && d[1] === 0 && d[2] === 2) { d[12] = 1200 >> 8; d[13] = 1200 & 255; } old(d); }; await send(p); }; void get; }); // a keyboard with less memory
-  fs.writeFileSync(file, JSON.stringify({ app: 'turtle-config', version: 4, light: { mode: 1, brightness: 1, speed: 1, hue: 1, saturation: 1 }, colors: Array.from({ length: 76 }, () => [1, 2, 3]), layers: [...FACTORY, { place: 4, name: 'x', keys: Array(84).fill(4) }] }));
+  fs.writeFileSync(file, JSON.stringify({ app: 'turtle-config', version: 5, macros: withMacros({ name: 'M', steps: [{ text: 'a' }] }), light: { mode: 1, brightness: 1, speed: 1, hue: 1, saturation: 1 }, colors: Array.from({ length: 76 }, () => [1, 2, 3]), layers: [...FACTORY, { place: 4, name: 'x', keys: Array(84).fill(4) }] }));
   const [c] = await Promise.all([page.waitForEvent('filechooser'), page.click('text="Load backup"')]); await c.setFiles(file); await notice(page, /Not enough space/);
-  assert.deepEqual(await page.evaluate(() => [window.turtle.sim.keys, window.turtle.sim.saves]), [DATA.factory, 0]);
+  assert.deepEqual(await page.evaluate(() => [window.turtle.sim.keys, window.turtle.sim.saves]), [DATA.factory, 0]); assert.deepEqual(await macros(page), []);
+});
+ui('backup: carries the macros, and one from before them leaves yours alone', {}, async (page) => {
+  await status(page, 'Connected to Linux'); const all = [{ name: 'Año', steps: [{ text: 'ñandú' }, { key: 0x0106 }, { wait: 500 }] }];
+  await view(page, 4); await page.click('#addMacro'); await page.fill('#macroName', 'Other'); await page.fill('.steps textarea', 'x'); await macrosAre(page, [{ name: 'Other', steps: [{ text: 'x' }] }]);
+  await view(page, 3); const file = path.join(tmp, 'macros.json'), base = { app: 'turtle-config', light: { mode: 1, brightness: 1, speed: 1, hue: 1, saturation: 1 }, colors: Array.from({ length: 76 }, () => [1, 2, 3]), layers: FACTORY };
+  const load = async (content, says) => { fs.writeFileSync(file, JSON.stringify({ ...base, ...content })); await page.evaluate(() => { document.querySelector('#notice').hidden = true; }); await page.setInputFiles('input[type=file]', file); await notice(page, says); };
+  await load({ version: 4 }, /Backup loaded/); await macrosAre(page, [{ name: 'Other', steps: [{ text: 'x' }] }]);
+  await load({ version: 5, macros: withMacros({ name: 'M', steps: [{ text: 'x'.repeat(2100) }] }) }, /do not fit/); await macrosAre(page, [{ name: 'Other', steps: [{ text: 'x' }] }]);
+  await load({ version: 5, macros: withMacros(...all) }, /Backup loaded/); await macrosAre(page, all);
+  const [download] = await Promise.all([page.waitForEvent('download'), page.click('#save')]); await download.saveAs(file); assert.deepEqual(JSON.parse(fs.readFileSync(file, 'utf8')).macros, withMacros(...all));
 });
 test('backup: a damaged or hostile file changes nothing', async () => {
   const page = await open(); await status(page, 'Connected to Linux'); await view(page, 3);
   const good = { app: 'turtle-config', version: 4, layers: FACTORY, light: { mode: 1, brightness: 1, speed: 1, hue: 1, saturation: 1 }, colors: Array.from({ length: 76 }, () => [1, 2, 3]) };
   const each = (f) => ({ ...good, layers: FACTORY.map(f) }), codes = (f) => each((l) => ({ ...l, keys: f(l.keys) }));
-  const bad = { 'not json': '{', null: 'null', other: { app: 'x' }, version: { ...good, version: 3 }, 'layers type': { ...good, layers: 'x' }, 'no Dvorak': { ...good, layers: FACTORY.slice(1) }, 'no Fn': { ...good, layers: FACTORY.slice(0, -1) }, 'layer type': { ...good, layers: Array(7).fill('x') }, 'empty layer': { ...good, layers: [null] },
+  const macro = (m) => ({ ...good, version: 5, macros: withMacros(m) }), step = (s) => macro({ name: 'M', steps: [s] });
+  const bad = { 'no macros': { ...good, version: 5 }, '31 macros': { ...good, version: 5, macros: withMacros().slice(1) }, 'macro type': macro('x'), 'macro name': macro({ name: 5, steps: [] }), 'macro steps': macro({ name: 'M', steps: 'x' }), 'empty step': step(null), 'unknown step': step({}), 'step that cannot be typed': step({ text: '😀' }),
+    'step key text': step({ key: 'A' }), 'step key too big': step({ key: 0x1FFFFF + 1 }), 'negative wait': step({ wait: -1 }), 'endless wait': step({ wait: 60001 }), 'wait text': step({ wait: '5' }), 'not json': '{', null: 'null', other: { app: 'x' }, version: { ...good, version: 3 }, 'layers type': { ...good, layers: 'x' }, 'no Dvorak': { ...good, layers: FACTORY.slice(1) }, 'no Fn': { ...good, layers: FACTORY.slice(0, -1) }, 'layer type': { ...good, layers: Array(7).fill('x') }, 'empty layer': { ...good, layers: [null] },
     'same place twice': { ...good, layers: [...FACTORY, FACTORY[1]] }, 'place 32': { ...good, layers: [...FACTORY, { ...FACTORY[0], place: 32 }] }, 'place -1': { ...good, layers: [...FACTORY, { ...FACTORY[0], place: -1 }] }, 'place text': each((l) => ({ ...l, place: String(l.place) })), 'name type': each((l) => ({ ...l, name: 5 })),
     'keys type': codes(() => 'x'), 'short layer': codes((k) => k.slice(1)), 'big code': codes((k) => k.map(() => 70000)), 'negative code': codes((k) => k.map(() => -1)), 'text code': codes((k) => k.map(() => '<img src=x onerror=alert(1)>')),
     colors: { ...good, colors: 'x' }, '75 colors': { ...good, colors: good.colors.slice(1) }, 'color type': { ...good, colors: Array(76).fill('x') }, 'two channels': { ...good, colors: Array(76).fill([1, 2]) }, 'channel 256': { ...good, colors: Array(76).fill([1, 2, 256]) }, 'channel text': { ...good, colors: Array(76).fill([1, 2, '3']) }, light: { ...good, light: null }, 'light value': { ...good, light: { ...good.light, hue: 1.5 } }, prototype: '{"__proto__":{"app":"turtle-config"}}' };
