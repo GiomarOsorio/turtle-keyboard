@@ -62,7 +62,7 @@ main { flex: 1; min-height: 0; display: grid; grid-template-rows: minmax(230px, 
 #macros { display: flex; flex-direction: column; gap: 4px; }
 #macros > * { flex: none; }
 #macros .list { flex: 0 1 auto; min-height: 0; overflow: auto; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
-.macro { overflow: auto; padding-inline-end: 6px; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+.macro { overflow: auto; margin: -6px; padding: 6px; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
 .steps { list-style: none; margin: 14px 0 10px; padding: 0; display: grid; gap: 8px; max-width: 640px; }
 .steps li { display: flex; gap: 4px; align-items: center; }
 .steps .what { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
