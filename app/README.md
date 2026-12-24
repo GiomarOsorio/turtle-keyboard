@@ -2,7 +2,8 @@
 
 Desktop app for the Turtle Keyboard on Mac and Linux. Works offline. [En español](README.es.md)
 
-- **Keys:** see what every key does alone and with Shift, and change it with a click, on 6 layers.
+- **Keys:** see what every key does alone and with Shift, and change it with a click.
+- **Layers:** add, rename and delete them. The app shows the space left in the keyboard, live.
 - **My languages:** turn on only the languages you write. Their letters show up ready to drag onto any key.
 - **Lighting:** 20 modes with a live preview, brightness, speed and color.
 - **Per-key colors:** paint on the drawing of the keyboard.
@@ -34,7 +35,7 @@ npm run dist     # builds the installer in dist/
 ```
 
 To publish a version: change it in `package.json` and create a release on GitHub with a tag of the same number, such as
-`v0.3.0`. The installers are added by themselves in about 10 minutes, if the tests pass.
+`v0.4.0`. The installers are added by themselves in about 10 minutes, if the tests pass.
 
 ## Tests
 
@@ -55,5 +56,6 @@ Keep `{names}` as they are. In `"Short|Long"`, the short part goes on the key. `
 
 ## Files
 
-`main.js` opens the window. `src/keyboard.js` talks to the keyboard (VIA protocol, plus channel 0 for per-key colors).
+`main.js` opens the window. `src/keyboard.js` talks to the keyboard (VIA protocol, plus channel 0 for layers and per-key colors, described in
+`turtle.c`).
 `src/data.js` holds the key positions, key codes and computer layouts, generated from the 3D model, the firmware and XKB.

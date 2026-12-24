@@ -12,6 +12,8 @@ extern "C" {
 #include "keymap_introspection.h"
 #include "os_detection.h"
 #include "rgb_matrix.h"
+#include "dynamic_keymap.h"
+#include "layers.h"
 }
 #include <fstream>
 #include <sstream>
@@ -129,7 +131,7 @@ static const std::vector<K> DVORAK = {
 static void fix_iso() {
     keyrecord_t r = {};
     r.event.pressed = true;
-    process_record_user(keycode_at_keymap_location_raw(5, 4, 1), &r);
+    process_record_user(keycode_at_keymap_location_raw(FN, 4, 1), &r);
 }
 TEST_F(Turtle, ProgrammerDvorak) {
     TestDriver d;
@@ -150,10 +152,6 @@ TEST_F(Turtle, ProgrammerDvorak) {
                 layer_state = g;
             }
             for (auto& k : ks) add_key(k);
-            for (auto& k : DVORAK) add_key(KeymapKey(6, k.c, k.r, KC_TRNS));
-            add_key(KeymapKey(6, 0, 3, KC_TRNS));
-            add_key(KeymapKey(6, 0, 9, KC_TRNS));
-            layer_state_set(layer_state);
             for (size_t i = 0; i < ks.size(); i++) {
                 if (wrong && (DVORAK[i].b == 1 || DVORAK[i].b == 3)) continue;
                 typed.clear();
@@ -247,7 +245,7 @@ class Keymap : public Turtle {
             reports.push_back({r.mods, 0});
         });
         bool f = true;
-        for (int l = 0; l < keymap_layer_count(); l++)
+        for (int l : {BASE, QWERTY, MAPLE, UNIVERSAL, NUM, FN})
             for (int r = 0; r < 12; r++)
                 for (int c = 0; c < 7; c++) {
                     KeymapKey k(l, c, r, keycode_at_keymap_location_raw(l, r, c));
@@ -484,9 +482,9 @@ TEST_F(Keymap, LightLimit) {
     for (int i = 0; i < 38; i++) s += shown[i][0];
     EXPECT_GT(s, 50);
     with_fn(3, 3);
-    EXPECT_TRUE(layer_state_is(6));
+    EXPECT_TRUE(turtle_mac);
     with_fn(1, 0);
-    EXPECT_TRUE(layer_state_is(6));
+    EXPECT_TRUE(turtle_mac);
 }
 
 extern "C" {
@@ -527,9 +525,146 @@ TEST_F(Keymap, PerKeyColors) {
     process_detected_host_os_user(OS_MACOS);
     uint8_t n[32] = {8, 0, 2};
     via_custom_value_command_kb(n, 32);
-    EXPECT_EQ(n[3], 2);
+    EXPECT_EQ(n[3], 3);
     EXPECT_EQ(n[4], 1);
     EXPECT_EQ(n[5], 76);
+    uint8_t channel[32] = {8, 9, 2};
+    via_custom_value_command_kb(channel, 32);
+    EXPECT_EQ(channel[0], 0xFF);
+}
+// ---- Layers made in Turtle Config
+extern "C" {
+bool via_command_kb(uint8_t*, uint8_t);
+extern int refusals;
+}
+class Layers : public Keymap {
+   public:
+    struct Packet {
+        uint8_t b[32];
+    };
+    // Like via.c: first via_command_kb and, if it lets it through, the custom commands.
+    Packet send(std::vector<uint8_t> bytes) {
+        Packet p = {};
+        std::copy(bytes.begin(), bytes.end(), p.b);
+        if (!via_command_kb(p.b, 32) && p.b[0] >= 7 && p.b[0] <= 9) via_custom_value_command_kb(p.b, 32);
+        return p;
+    }
+    int create(int place, std::string name = "") {
+        std::vector<uint8_t> b = {7, 0, 4, (uint8_t)place};
+        b.insert(b.end(), name.begin(), name.end());
+        Packet p = send(b);
+        return p.b[0] == 0xFF ? -p.b[31] : p.b[24];
+    }
+    int remove(int place) {
+        Packet p = send({7, 0, 5, (uint8_t)place});
+        return p.b[0] == 0xFF ? -p.b[31] : 1;
+    }
+    uint32_t present() {
+        Packet p = send({8, 0, 2});
+        return p.b[6] << 24 | p.b[7] << 16 | p.b[8] << 8 | p.b[9];
+    }
+    int used() {
+        Packet p = send({8, 0, 2});
+        return p.b[10] << 8 | p.b[11];
+    }
+    std::string name(int place) {
+        Packet p = send({8, 0, 6, (uint8_t)place});
+        return p.b[0] == 0xFF ? "refused" : std::string((char*)&p.b[4]);
+    }
+    void SetUp() override {
+        Keymap::SetUp();
+        send({6}); // back to the factory
+    }
+    void TearDown() override {
+        send({6});
+        layer_clear();
+    }
+};
+enum { NO_SPACE = -1, NOT_ALLOWED = -2 };
+
+TEST_F(Layers, CreateNameAndDelete) {
+    EXPECT_EQ(present(), FACTORY_LAYERS);
+    EXPECT_EQ(used(), 6 * 188);
+    Packet info = send({8, 0, 2});
+    EXPECT_EQ(info.b[12] << 8 | info.b[13], 32 * 188);
+    EXPECT_EQ(info.b[14], 188);
+
+    dynamic_keymap_set_keycode(4, 11, 6, KC_A); // leftovers of an old layer
+    EXPECT_EQ(create(255, "Games"), 4);
+    EXPECT_EQ(create(255, "12345678901234567890"), 5);
+    EXPECT_EQ(used(), 8 * 188);
+    EXPECT_EQ(name(4), "Games");
+    for (int i = 0; i < 84; i++) EXPECT_EQ(dynamic_keymap_get_keycode(4, i / 7, i % 7), KC_TRNS);
+
+    EXPECT_EQ(send({7, 0, 6, 4, 'W', 'o', 'w'}).b[0], 7);
+    EXPECT_EQ(name(4), "Wow");
+    keyboard_post_init_kb(); // unplugged and plugged in again
+    EXPECT_EQ(present(), FACTORY_LAYERS | 0x30);
+
+    // The keys that opened it stop working, the rest stay.
+    int n = 0;
+    for (int code : std::vector<int>{MO(4), TG(4), TO(4), OSL(4), MO(5), TG(FN), KC_B}) dynamic_keymap_set_keycode(5, 0, n++, code);
+    layer_state_set((layer_state_t)1 << 4);
+    EXPECT_TRUE(layer_state_is(4));
+    EXPECT_EQ(remove(4), 1);
+    EXPECT_FALSE(layer_state_is(4));
+    n = 0;
+    for (int code : std::vector<int>{KC_NO, KC_NO, KC_NO, KC_NO, MO(5), TG(FN), KC_B}) EXPECT_EQ(dynamic_keymap_get_keycode(5, 0, n++), code);
+    layer_on(4);
+    EXPECT_FALSE(layer_state_is(4));
+    EXPECT_EQ(name(4), "refused");
+    EXPECT_EQ(create(255), 4); // the place is used again
+}
+TEST_F(Layers, FactoryLayersComeBack) {
+    dynamic_keymap_set_keycode(UNIVERSAL, 0, 0, KC_A);
+    EXPECT_EQ(remove(UNIVERSAL), 1);
+    with_fn(2, 1); // Fn + A
+    EXPECT_EQ(layer_state, 0);
+    EXPECT_EQ(create(UNIVERSAL), UNIVERSAL);
+    EXPECT_EQ(dynamic_keymap_get_keycode(UNIVERSAL, 0, 0), KC_GRV);
+    with_fn(2, 1);
+    EXPECT_TRUE(layer_state_is(UNIVERSAL));
+}
+TEST_F(Layers, RefusesWhatIsNotAllowed) {
+    for (int place : {(int)BASE, (int)FN, 4, 200}) EXPECT_EQ(remove(place), NOT_ALLOWED) << place;
+    for (int place : {(int)BASE, (int)NUM, (int)FN}) EXPECT_EQ(create(place), NOT_ALLOWED) << place;
+    for (int place : {4, 32, (int)QWERTY}) EXPECT_EQ(name(place), "refused") << place;
+    EXPECT_EQ(send({7, 0, 6, QWERTY, 'x'}).b[31], 2);
+    EXPECT_EQ(send({7, 0, 9}).b[0], 0xFF);
+    EXPECT_EQ(present(), FACTORY_LAYERS);
+}
+TEST_F(Layers, NoSpaceLeft) {
+    for (int i = 4; i <= 29; i++) EXPECT_EQ(create(255), i);
+    EXPECT_EQ(present(), 0xFFFFFFFF);
+    EXPECT_EQ(used(), 32 * 188);
+    EXPECT_EQ(create(255), NO_SPACE);
+    EXPECT_EQ(create(32), NO_SPACE);
+    EXPECT_EQ(remove(17), 1);
+    EXPECT_EQ(create(255), 17);
+}
+// Changes sent by any program, not only by Turtle Config.
+TEST_F(Layers, RefusesKeysThatDoNotFit) {
+    auto accepted = [&](std::vector<uint8_t> b) {
+        int    before = refusals;
+        Packet p      = send(b);
+        EXPECT_EQ(refusals - before, p.b[0] == 0xFF);
+        if (p.b[0] == 0xFF) EXPECT_EQ(p.b[31], 1);
+        return p.b[0] != 0xFF;
+    };
+    EXPECT_TRUE(accepted({5, 0, 0, 0, 0, KC_A}));
+    EXPECT_FALSE(accepted({5, 4, 0, 0, 0, KC_A}));  // a layer that was not created
+    EXPECT_FALSE(accepted({5, 32, 0, 0, 0, KC_A})); // more than there can be
+    EXPECT_FALSE(accepted({5, 0, 12, 0, 0, KC_A}));
+    EXPECT_FALSE(accepted({5, 0, 0, 7, 0, KC_A}));
+    EXPECT_TRUE(accepted({19, 0, 0, 28}));
+    EXPECT_FALSE(accepted({19, 0, 0, 29}));
+    EXPECT_TRUE(accepted({19, 4 * 168 / 256, 4 * 168 % 256 - 28, 28}));
+    EXPECT_FALSE(accepted({19, 4 * 168 / 256, 4 * 168 % 256 - 26, 28})); // the last byte falls in the next layer
+    EXPECT_FALSE(accepted({19, 0xFF, 0xFF, 28}));
+    EXPECT_TRUE(accepted({15, 0, 0, 28}));
+    EXPECT_FALSE(accepted({15, 0xFF, 0, 28}));
+    EXPECT_FALSE(accepted({15, 0, 0, 40}));
+    EXPECT_EQ(present(), FACTORY_LAYERS);
 }
 // ---- Letters of other languages
 // letters_expected.txt: computer (0 Linux, 1 Mac), letter, 0 plain 1 Shift 2 Caps Word, and the modifiers:key pairs it must send.
@@ -657,9 +792,9 @@ TEST_F(Keymap, Thumbs) {
         EXPECT_EQ(press(7, 3), P(0, KC_C));
         // an Fn tap: only the next key
         tap(11, 2);
-        EXPECT_TRUE(layer_state_is(5));
+        EXPECT_TRUE(layer_state_is(FN));
         EXPECT_EQ(press(0, 1), P(0, KC_F1));
-        EXPECT_FALSE(layer_state_is(5));
+        EXPECT_FALSE(layer_state_is(FN));
         EXPECT_EQ(typing({{2, 1}}), "a");
         tap(11, 2);
         EXPECT_EQ(press(10, 4), P(0, KC_PGUP));
@@ -667,27 +802,27 @@ TEST_F(Keymap, Thumbs) {
         EXPECT_EQ(press(10, 3), P(0, KC_PGDN));
         tap(11, 2);
         EXPECT_EQ(press(4, 3), mac ? P(8, KC_LEFT) : P(0, KC_HOME));
-        EXPECT_FALSE(layer_state_is(5));
+        EXPECT_FALSE(layer_state_is(FN));
         EXPECT_EQ(press(4, 3), P(0, KC_LEFT));
         EXPECT_EQ(press(10, 4), P(0, KC_UP));
         tap(11, 2);
         typed.clear();
         tap(7, 0);
         EXPECT_EQ(typed, "\5");
-        EXPECT_FALSE(layer_state_is(5));
+        EXPECT_FALSE(layer_state_is(FN));
         // held
         down(11, 2);
         idle_for(400);
         EXPECT_EQ(press(6, 5), P(0, KC_F6));
         EXPECT_EQ(press(6, 4), P(0, KC_F7));
         up(11, 2);
-        EXPECT_FALSE(layer_state_is(5));
+        EXPECT_FALSE(layer_state_is(FN));
         EXPECT_EQ(typing({{2, 1}}), "a");
         // Fn + Shift: select up to the start of the line
         tap(5, 4);
         tap(11, 2);
         EXPECT_EQ(press(4, 3), mac ? P(10, KC_LEFT) : P(2, KC_HOME));
-        EXPECT_FALSE(layer_state_is(5));
+        EXPECT_FALSE(layer_state_is(FN));
         idle_for(20);
         EXPECT_EQ(last.mods, 0);
         // forgotten after 3 seconds
@@ -696,7 +831,7 @@ TEST_F(Keymap, Thumbs) {
         EXPECT_EQ(typing({{2, 1}}), "a");
         tap(11, 2);
         idle_for(3200);
-        EXPECT_FALSE(layer_state_is(5));
+        EXPECT_FALSE(layer_state_is(FN));
         tap(5, 2);
         idle_for(3200);
         EXPECT_EQ(press(7, 3), P(0, KC_C));

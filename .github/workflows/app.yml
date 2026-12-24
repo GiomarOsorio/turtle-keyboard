@@ -1,5 +1,5 @@
 # Tests the app and, only if everything passes, builds and tries the installers for Mac (.dmg) and Linux (.AppImage).
-# A tag with the version of the app, such as v0.3.0, also publishes them on the Releases page.
+# A tag with the version of the app, such as v0.4.0, also publishes them on the Releases page.
 name: App
 on:
   push:

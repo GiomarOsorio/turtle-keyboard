@@ -42,6 +42,10 @@ jobs:
             make clean
             make turtle:default SIDE=$side
             cp .build/turtle_default.uf2 ../output/turtle-$side.uf2
+            # A .uf2 is twice the size of the program. It must fit in the 2 MB of the YD-RP2040-Lite, next to the saved settings.
+            size=$(($(stat -c %s .build/turtle_default.uf2) / 2))
+            echo "$side: $((size / 1024)) kB of $((2048 - 32)) kB"
+            [ "$size" -lt $(((2048 - 32) * 1024)) ]
           done
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

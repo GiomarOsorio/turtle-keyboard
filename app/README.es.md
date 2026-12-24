@@ -2,7 +2,8 @@
 
 App de escritorio para el Turtle Keyboard, en Mac y Linux. No necesita internet.
 
-- **Teclas:** qué hace cada tecla sola y con Shift. Se cambia con un clic, en 6 capas.
+- **Teclas:** qué hace cada tecla sola y con Shift. Se cambia con un clic.
+- **Capas:** añádelas, cámbiales el nombre y bórralas. La app muestra en vivo el espacio que queda en el teclado.
 - **Mis idiomas:** prende solo los idiomas que escribes. Sus letras salen listas para arrastrarlas a cualquier tecla.
 - **Luz:** 20 modos con vista previa, brillo, velocidad y color.
 - **Colores por tecla:** pintas sobre el dibujo del teclado.
@@ -34,7 +35,7 @@ npm run dist     # arma el instalador en dist/
 ```
 
 Para publicar una versión: cámbiala en `package.json` y crea en GitHub un release con una etiqueta del mismo número,
-como `v0.3.0`. Los instaladores se agregan solos en unos 10 minutos, si pasan las pruebas.
+como `v0.4.0`. Los instaladores se agregan solos en unos 10 minutos, si pasan las pruebas.
 
 ## Pruebas
 
@@ -55,6 +56,7 @@ Deja los `{nombres}` como están. En `"Corto|Largo"`, lo corto va en la tecla. `
 
 ## Archivos
 
-`main.js` abre la ventana. `src/keyboard.js` habla con el teclado (protocolo de VIA, más el canal 0 para los colores por tecla).
+`main.js` abre la ventana. `src/keyboard.js` habla con el teclado (protocolo de VIA, más el canal 0 para las capas y los colores por tecla,
+descrito en `turtle.c`).
 `src/data.js` tiene la posición de las teclas, sus códigos y las distribuciones de computadora, generados desde el modelo 3D, el
 firmware y XKB.

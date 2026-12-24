@@ -1,7 +1,8 @@
 (() => {
-  const { Keyboard, DemoLink, search, describe, layerName, COLUMNS } = window.Turtle;
+  const { Keyboard, DemoLink, search, describe, layerName, layerCodes, useLayers, opens, isMine, cutName, factoryPlaces, ANY, UNIVERSAL, FN, PLACES, FREE, COLUMNS } = window.Turtle;
   const { t: tx } = window.I18n;
-  const UNIVERSAL = 3, FN = 5;
+  const EMPTY = Array(84).fill(1);
+  const factoryKeys = (place) => DATA.factory[place] || EMPTY; // a new layer starts with every key like the one below
   const legend = (code, layer) => window.Turtle.legend(code, layer, e.pcLayout);
   const store = { get(k) { try { return localStorage.getItem(k); } catch (_) { return null; } }, put(k, v) { try { localStorage.setItem(k, v); } catch (_) { /* no storage */ } } };
   const $ = (q, r = document) => r.querySelector(q);
@@ -11,7 +12,7 @@
   const e = {
     view: 'keys', layer: 0, selected: null, group: 'q.letters', query: '', mods: 0,
     kb: null, demo: false, phase: 'searching', error: '', mac: null,
-    keys: DATA.factory.map((c) => c.slice()), light: null, colors: null,
+    keys: structuredClone(DATA.factory), places: factoryPlaces, names: {}, space: null, light: null, colors: null,
     pcLayout: 'us', langs: [], choosing: false, dragged: 0, brush: '#18c058', undo: [], touches: [],
   };
   const BRUSHES = ['#ff2a1f', '#ff8a00', '#ffe600', '#18c058', '#00d5ff', '#1f5bff', '#a020ff', '#ff3fa4', '#ffffff', '#000000'];
@@ -36,7 +37,7 @@
     clearTimeout(noticeTimer); noticeTimer = setTimeout(() => { a.hidden = true; }, bad ? 7000 : 2600);
   }
   async function attempt(f, ok) {
-    try { const r = await f(); if (ok) notify(ok); return r === undefined ? true : r; } catch (x) { notify(x.message, true); return false; }
+    try { const r = await f(); if (ok) notify(ok); return r === undefined ? true : r; } catch (x) { notify(x.message, true); if (x.reason) readLayers().catch(() => {}); return false; }
   }
 
   // ---------------------------------------------------------------- drawing
@@ -93,8 +94,8 @@
           parts.forEach((p, k) => g.append(text(0, size * 0.35 + (k - (parts.length - 1) / 2) * size * 1.1 - 0.7, size, p, '')));
         }
       }
-      g.classList.toggle('dim', code === 1);
-      g.classList.toggle('changed', e.view === 'keys' && code !== DATA.factory[e.layer][i]);
+      g.classList.toggle('dim', code === 1 || Boolean(l.gone));
+      g.classList.toggle('changed', e.view === 'keys' && code !== factoryKeys(e.layer)[i]);
       g.classList.toggle('selected', e.view === 'keys' && e.selected === t);
       g.setAttribute('aria-label', l.name);
       g.dataset.led = t.led;
@@ -142,6 +143,78 @@
     drawLabels(); drawPanel();
   }
 
+  // ---------------------------------------------------------------- layers
+  // Everything comes from the keyboard: which layers there are, what they are called and how much fits.
+  async function readLayers(info) {
+    info ||= await e.kb.check();
+    const names = await e.kb.readNames(info.layers), keys = await e.kb.readKeys(info.layers);
+    Object.assign(e, { mac: info.mac, places: info.layers, space: info, names, keys });
+    useLayers(e.places, names);
+    if (!e.places.includes(e.layer)) { e.layer = 0; e.selected = null; }
+    if (e.phase === 'ready') drawAll();
+  }
+  const isFull = () => e.space.used + e.space.each > e.space.total;
+  const missing = () => factoryPlaces.filter((p) => !e.places.includes(p));
+  const freePlace = () => e.places.filter(isMine).length <= FREE[1] - FREE[0];
+  const openers = (place) => e.places.reduce((n, p) => n + e.keys[p].filter((c) => opens(c, place)).length, 0);
+  // Asks something in a window. Answers what the pressed button is worth, or '' if it was cancelled.
+  function ask(title, body, action, cls = 'primary') {
+    return new Promise((done) => {
+      const d = h('dialog', { 'aria-label': title, onclose: () => { d.remove(); done(d.returnValue); } }, h('form', { method: 'dialog' }, h('h2', {}, title), body,
+        h('div', { class: 'row end' }, button(tx('y.cancel'), () => d.close(''), '', { autofocus: cls === 'danger' }),
+          action ? h('button', { class: 'button ' + cls, value: 'ok' }, action) : null)));
+      document.body.append(d); d.showModal();
+    });
+  }
+  const spaceMeter = () => h('div', { class: 'space' }, h('meter', { min: 0, max: e.space.total, value: e.space.used, 'aria-label': tx('y.space') }),
+    h('span', {}, tx('y.count', { n: e.places.length, total: Math.floor(e.space.total / e.space.each) })),
+    h('span', {}, tx('y.kb', { used: (e.space.used / 1024).toFixed(1), total: (e.space.total / 1024).toFixed(1) })));
+  // cutName leaves out what does not fit in the keyboard: it is seen while typing.
+  const nameBox = (value = '') => h('input', { type: 'text', id: 'layerName', required: true, pattern: '.*\\S.*', autofocus: true, autocomplete: 'off', value,
+    oninput: (ev) => { const n = ev.target.value; if (!ev.isComposing && cutName(n) !== n.trim()) ev.target.value = cutName(n); } });
+  async function createLayer(place, name) {
+    await attempt(async () => { const at = await e.kb.addLayer(place, name); e.view = 'keys'; await readLayers(); e.layer = at; e.selected = null; drawAll(); }, tx('y.created'));
+  }
+  let adding = false; // a double click opens one window, not two
+  async function addLayer() {
+    if (adding) return;
+    adding = true;
+    const read = await attempt(() => readLayers()); // the space there is right now, not the one there was
+    adding = false;
+    if (!read || $('dialog')) return;
+    if (isFull()) return notify(tx('y.full'), true);
+    const box = nameBox(), own = freePlace();
+    const answer = await ask(tx('y.add'), [
+      own ? h('label', { class: 'field' }, tx('y.name'), box) : h('p', {}, tx('y.full')),
+      missing().length ? h('div', { class: 'field' }, tx('y.back'), h('div', { class: 'row' }, missing().map((p) => button(layerName(p), (ev) => ev.target.closest('dialog').close(String(p)))))) : null,
+      spaceMeter()], own ? tx('y.create') : null);
+    if (answer === 'ok') await createLayer(ANY, box.value); else if (answer) await createLayer(+answer);
+  }
+  async function renameLayer(place) {
+    const box = nameBox(layerName(place));
+    if (await ask(tx('y.rename'), h('label', { class: 'field' }, tx('y.name'), box), tx('y.rename')) !== 'ok') return;
+    await attempt(async () => { await e.kb.renameLayer(place, box.value); await readLayers(); });
+  }
+  async function deleteLayer(place) {
+    const n = openers(place), layer = layerName(place);
+    const sure = await ask(tx('y.deleteTitle', { layer }), [h('p', {}, tx(isMine(place) ? 'y.deleteText' : 'y.deleteBack')), n ? h('p', {}, tx('y.opened', { n })) : null], tx('y.delete'), 'danger');
+    if (sure !== 'ok') return;
+    await attempt(async () => { await e.kb.deleteLayer(place); await readLayers(); }, tx('y.deleted', { layer }));
+  }
+  function drawLayers() {
+    const bar = $('#layers'), old = $('.list', bar), top = old ? old.scrollTop : 0;
+    bar.hidden = e.view !== 'keys' || e.phase !== 'ready';
+    if (bar.hidden) return bar.replaceChildren();
+    const small = (cls, path, text, action) => h('button', { type: 'button', class: 'small ' + cls, title: text, 'aria-label': text, onclick: action }, h('svg:svg', { viewBox: '0 0 16 16', 'aria-hidden': 'true' }, h('svg:path', { d: path })));
+    const item = (p) => h('div', { class: 'item' + (p === e.layer ? ' current' : '') },
+      h('button', { type: 'button', role: 'radio', 'aria-checked': String(p === e.layer), title: layerName(p), onclick: () => { e.layer = p; e.mods = 0; drawAll(); } }, layerName(p)),
+      isMine(p) ? small('rename', 'M3 13l.6-2.900L10.500 3.200l2.300 2.300-6.900 6.900z', tx('y.renameOf', { layer: layerName(p) }), () => renameLayer(p)) : null,
+      p !== 0 && p !== FN ? small('delete', 'M4.500 4.500l7 7M11.500 4.500l-7 7', tx('y.deleteOf', { layer: layerName(p) }), () => deleteLayer(p)) : null);
+    const list = h('div', { class: 'list', role: 'radiogroup', 'aria-label': tx('q.layers') }, e.places.map(item)), full = isFull();
+    bar.replaceChildren(list, h('button', { type: 'button', id: 'addLayer', disabled: full, title: full ? tx('y.full') : false, onclick: addLayer }, '+ ' + tx('y.add')), spaceMeter());
+    list.scrollTop = top; $('.current', list).scrollIntoView({ block: 'nearest' });
+  }
+
   // ---------------------------------------------------------------- keys
   async function assign(code) {
     const t = e.selected, layer = e.layer, i = keyIndex(t);
@@ -182,7 +255,7 @@
       h('div', { class: 'row' }, button(tx('k.choose'), () => { e.choosing = !e.choosing; drawPanel(true); }, langs.length ? '' : 'primary', { id: 'choose', 'aria-expanded': String(e.choosing) }), h('span', { class: 'hint' }, tx(langs.length ? 'k.drag' : 'k.noLangs'))),
       e.choosing ? languageSwitches() : null,
       ...langs.flatMap((l) => (l.letters.length ? row(l.name, l.letters)
-        : [h('h3', {}, l.name), h('p', {}, tx('k.universalLang', { lang: l.name })), button(tx('k.seeLetters'), () => { if (l.layouts[0]) setLayout(l.layouts[0]); e.layer = UNIVERSAL; e.selected = null; drawAll(); })])),
+        : [h('h3', {}, l.name), h('p', {}, tx('k.universalLang', { lang: l.name })), button(tx('k.seeLetters'), async () => { if (l.layouts[0]) setLayout(l.layouts[0]); if (!e.places.includes(UNIVERSAL)) return createLayer(UNIVERSAL); e.layer = UNIVERSAL; e.selected = null; drawAll(); })])),
       langs.some((l) => l.letters.length) ? h('p', {}, tx('k.macExt')) : null,
       ...row(tx('q.symbols'), TRICKY.map(codeOf)),
     ].filter(Boolean);
@@ -193,10 +266,11 @@
     if (!t) {
       return p.append(h('div', { class: 'columns' }, h('div', {}, h('h2', {}, tx('k.click')), h('p', {}, tx('k.clickText')),
         e.layer === FN ? h('p', {}, tx('k.clickFn')) : null,
+        isMine(e.layer) && !openers(e.layer) ? h('p', { class: 'unused' }, tx('y.unused')) : null,
         e.layer === UNIVERSAL ? [h('p', {}, tx('k.pcLayoutText')), layoutPicker()] : null),
         e.layer === UNIVERSAL ? null : h('div', { class: 'mine' }, h('h2', {}, tx('q.mine')), h('div', { class: 'options' }, myLetters()))));
     }
-    const i = keyIndex(t), code = e.keys[e.layer][i], factory = DATA.factory[e.layer][i];
+    const i = keyIndex(t), code = e.keys[e.layer][i], factory = factoryKeys(e.layer)[i];
     const l = code === 1 ? legend(e.keys[0][i], 0) : legend(code, e.layer), letter = isLetter(l) && !l.shift;
     const searchBox = h('input', { type: 'search', placeholder: tx('k.search'), 'aria-label': tx('k.search'), value: e.query, oninput: (ev) => { e.query = ev.target.value; options(); } });
     const keys = h('div', { class: 'options' }), groups = h('div', { class: 'groups' });
@@ -208,7 +282,7 @@
       groups.replaceChildren(...names.map((g) => h('button', { type: 'button', 'data-group': g, 'aria-pressed': String(!e.query && g === e.group), onclick: () => { e.group = g; e.query = searchBox.value = ''; options(); } }, tx(g))));
       const q = e.query.trim();
       if (!q && e.group === 'q.mine' && !e.mods) return keys.replaceChildren(...myLetters(code));
-      let shown = DATA.codes.map((c) => legend(c[0], e.layer)).filter(usable);
+      let shown = [...DATA.codes.map((c) => c[0]), ...layerCodes()].map((c) => legend(c, e.layer)).filter(usable);
       if (q) shown = shown.filter((c) => c.text === q || c.shift === q || plain(c.name + ' ' + c.text).includes(plain(q)));
       else shown = shown.filter((c) => c.group === e.group);
       if (e.mods) shown = shown.filter((c) => c.code > 3 && c.code < 0xE0);
@@ -290,24 +364,37 @@
 
   // ---------------------------------------------------------------- settings
   function exportBackup() {
-    const backup = { app: 'turtle-config', version: 3, keys: e.keys, light: e.light, colors: e.colors };
+    const backup = { app: 'turtle-config', version: 4, layers: e.places.map((place) => ({ place, name: e.names[place] || '', keys: e.keys[place] })), light: e.light, colors: e.colors };
     const a = h('a', { href: URL.createObjectURL(new Blob([JSON.stringify(backup)], { type: 'application/json' })), download: 'turtle-backup.json' });
     a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
   }
   function checkBackup(c) {
     const byte = (n) => Number.isInteger(n) && n >= 0 && n <= 255;
-    const ok = c && c.app === 'turtle-config' && Array.isArray(c.keys) && c.version === 3 && c.keys.length === 7 && c.keys.every((x) => Array.isArray(x) && x.length === 84 && x.every((n) => Number.isInteger(n) && n >= 0 && n <= 0xFFFF))
+    const codes = (x) => Array.isArray(x) && x.length === 84 && x.every((n) => Number.isInteger(n) && n >= 0 && n <= 0xFFFF);
+    const ok = c && c.app === 'turtle-config' && c.version === 4 && Array.isArray(c.layers) && c.layers.every((l) => l && Number.isInteger(l.place) && l.place >= 0 && l.place < PLACES && typeof l.name === 'string' && codes(l.keys))
+      && new Set(c.layers.map((l) => l.place)).size === c.layers.length && [0, FN].every((p) => c.layers.some((l) => l.place === p))
       && Array.isArray(c.colors) && c.colors.length === 76 && c.colors.every((x) => Array.isArray(x) && x.length === 3 && x.every(byte)) && c.light && ['mode', 'brightness', 'speed', 'hue', 'saturation'].every((k) => byte(c.light[k]));
     if (!ok) throw new Error(tx('x.backup'));
   }
-  async function setKeys(next) { // the keyboard uses layer 6 to remember that it is on a Mac
-    for (let c = 0; c < 6; c++) for (const t of DATA.keys) { const i = keyIndex(t); if (e.keys[c][i] !== next[c][i]) { await e.kb.setKey(c, t.f, t.c, next[c][i]); e.keys[c][i] = next[c][i]; } }
+  // next: { place: codes }. Sends only the keys that change.
+  async function setKeys(next) {
+    for (const [c, codes] of Object.entries(next)) for (const t of DATA.keys) { const i = keyIndex(t); if (e.keys[c][i] !== codes[i]) { await e.kb.setKey(+c, t.f, t.c, codes[i]); e.keys[c][i] = codes[i]; } }
+  }
+  // Leaves the keyboard with exactly these layers.
+  async function setLayers(layers) {
+    await readLayers();
+    if (layers.length * e.space.each > e.space.total) throw new Error(tx('x.space')); // checked before touching anything
+    const wanted = layers.map((l) => l.place);
+    for (const p of e.places.filter((x) => !wanted.includes(x))) await e.kb.deleteLayer(p);
+    for (const l of layers) if (!e.places.includes(l.place)) await e.kb.addLayer(l.place, l.name); else if (isMine(l.place) && e.names[l.place] !== cutName(l.name)) await e.kb.renameLayer(l.place, l.name);
+    await readLayers();
+    await setKeys(Object.fromEntries(layers.map((l) => [l.place, l.keys])));
   }
   async function importBackup(file) {
     await attempt(async () => {
       let c; try { c = JSON.parse(await file.text()); } catch (_) { throw new Error(tx('x.backup')); }
       checkBackup(c);
-      await setKeys(c.keys);
+      await setLayers(c.layers);
       e.colors = c.colors; await e.kb.setColors(e.colors, e.colors.map((_, i) => i)); await e.kb.saveColors();
       e.light = c.light; await e.kb.setLight('mode', c.light.mode); await e.kb.setLight('brightness', c.light.brightness); await e.kb.setLight('speed', c.light.speed); await e.kb.setLight('color', c.light.hue, c.light.saturation); await e.kb.saveLight();
       drawAll();
@@ -315,9 +402,11 @@
   }
   function settingsPanel(p) {
     const file = h('input', { type: 'file', accept: '.json', hidden: true, onchange: async (ev) => { await importBackup(ev.target.files[0]); ev.target.value = ''; } });
-    const changes = DATA.keys.reduce((n, t) => n + [0, 1, 2, 3, 4, 5].filter((c) => e.keys[c][keyIndex(t)] !== DATA.factory[c][keyIndex(t)]).length, 0);
+    // The layers you made are not touched by the original order.
+    const changes = missing().length + DATA.keys.reduce((n, t) => n + e.places.filter((c) => !isMine(c) && e.keys[c][keyIndex(t)] !== DATA.factory[c][keyIndex(t)]).length, 0);
+    const original = () => [...factoryPlaces.map((place) => ({ place, name: '', keys: DATA.factory[place] })), ...e.places.filter(isMine).map((place) => ({ place, name: e.names[place], keys: e.keys[place] }))];
     const restore = button(tx('a.restore'), () => {
-      if (restore.dataset.sure) { delete restore.dataset.sure; return attempt(async () => { await setKeys(DATA.factory); drawAll(); }, tx('s.original')); }
+      if (restore.dataset.sure) { delete restore.dataset.sure; return attempt(async () => { await setLayers(original()); drawAll(); }, tx('s.original')); }
       restore.dataset.sure = 1; restore.textContent = tx('a.sure', { n: changes });
     }, '', { id: 'restore', disabled: !changes });
     p.append(h('div', { class: 'settings' },
@@ -369,22 +458,19 @@
   }
   function drawAll() {
     document.querySelectorAll('nav button').forEach((b) => { b.textContent = tx(b.dataset.view); b.setAttribute('aria-selected', String(b.dataset.view === e.view)); });
-    $('#layers').setAttribute('aria-label', tx('q.layers')); $('#drawing').setAttribute('aria-label', tx('q.keyboard'));
+    $('#drawing').setAttribute('aria-label', tx('q.keyboard'));
     const light = (e.view === 'light' || e.view === 'colors') && e.phase === 'ready';
     $('#drawing').classList.toggle('light', light);
     if (!light) clearLight();
-    const showLayers = e.view === 'keys' && e.phase === 'ready';
-    $('#layers').hidden = !showLayers;
-    $('#layers').replaceChildren(...(showLayers ? DATA.layers.map((_, i) => h('button', { type: 'button', role: 'radio', 'aria-checked': String(i === e.layer), onclick: () => { e.layer = i; e.mods = 0; drawAll(); } }, layerName(i))) : []));
     if (e.view !== 'keys') e.layer = 0;
-    drawLabels(); drawPanel(); drawStatus();
+    drawLayers(); drawLabels(); drawPanel(); drawStatus();
   }
 
   async function use(kb, demo) {
     e.kb = kb; e.demo = demo;
-    const info = await kb.check();
-    e.mac = info.mac;
-    e.keys = await kb.readKeys(); e.light = await kb.readLight(); e.colors = await kb.readColors();
+    e.phase = 'searching';
+    await readLayers();
+    e.light = await kb.readLight(); e.colors = await kb.readColors();
     e.phase = 'ready'; e.undo = [];
   }
   let connecting = false;
@@ -408,7 +494,7 @@
     if (e.demo || connecting) return;
     if (e.phase === 'none' && navigator.hid && (await navigator.hid.getDevices()).some(window.Turtle.isTurtle)) return connect();
     if (e.phase !== 'ready') return;
-    try { const i = await e.kb.check(); if (i.mac !== e.mac) { e.mac = i.mac; drawStatus(); } } catch (_) { /* reported when it is used */ }
+    try { const i = await e.kb.check(); if (String(i.layers) !== String(e.places)) await readLayers(i); else if (i.mac !== e.mac) { e.mac = i.mac; drawStatus(); } } catch (_) { /* reported when it is used */ }
   }, 2500);
 
   document.querySelectorAll('nav button').forEach((b) => b.addEventListener('click', () => { e.view = b.dataset.view; drawAll(); }));

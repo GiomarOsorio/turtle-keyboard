@@ -15,11 +15,12 @@ const ui = (name, options, run) => test(name, async () => {
 const until = async (page, f, arg) => page.waitForFunction(f, arg, { timeout: 8000 });
 const status = (page, text) => until(page, (t) => document.querySelector('#status').textContent === t, text);
 const view = (page, n) => page.locator('nav button').nth(n).click();
-const layer = (page, n) => page.locator('#layers button').nth(n).click();
+const layer = (page, n) => page.locator('#layers [role=radio]').nth(n).click();
 const saved = (page, l, i) => page.evaluate(([a, b]) => window.turtle.sim.keys[a][b], [l, i]);
 const keyIs = (page, l, i, code) => until(page, ([a, b, c]) => window.turtle.sim.keys[a][b] === c, [l, i, code]);
 const count = (page, selector, n) => until(page, ([s, k]) => document.querySelectorAll(s).length === k, [selector, n]);
 const notice = (page, re) => until(page, (r) => { const n = document.querySelector('#notice'); return !n.hidden && new RegExp(r).test(n.textContent); }, re.source);
+const FACTORY = Object.entries(DATA.factory).map(([place, keys]) => ({ place: +place, name: '', keys }));
 const U = 2 * 7 + 4, J = 3 * 7 + 3, A = 2 * 7 + 1;
 
 test.after(async () => { await close(); fs.rmSync(tmp, { recursive: true, force: true }); });
@@ -42,7 +43,7 @@ ui('the settings without a keyboard still offer theme and language', { plugged: 
   await page.click('[data-theme="dark"]'); assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), 'dark');
   await page.selectOption('#language', 'es'); assert.match(await page.innerText('#panel'), /Idioma/);
   await page.click('nav button >> nth=0'); await page.click('#tryDemo'); await status(page, 'Demostración, Mac');
-  assert.equal(await page.locator('#layers button').count(), 6);
+  assert.equal(await page.locator('#layers [role=radio]').count(), 6);
 });
 for (const [platform, shown] of [['Linux x86_64', true], ['MacIntel', false]]) {
   ui(`a keyboard that does not open, on ${platform}`, { init: `window.turtle.openError = 'denied'; Object.defineProperty(navigator, 'platform', { value: '${platform}' });` }, async (page) => {
@@ -90,6 +91,59 @@ ui('layers: Fn, transparent and empty keys', {}, async (page) => {
   await layer(page, 2); await page.locator('.key').nth(none).click(); assert.equal(await page.locator('.key').nth(none).locator('text').count(), 0);
   const wide = await page.evaluate(() => { window.turtle.sim.keys[0][18] = 0x0F2A; return true; }); assert.ok(wide); // Ctrl+Shift+Alt+Cmd+Bksp: two lines
   await page.evaluate(() => window.turtle.plug()); await page.waitForTimeout(1500); await layer(page, 0); assert.ok(await page.locator('.key').count() === 76);
+});
+const names = (page) => page.locator('#layers [role=radio]').allInnerTexts();
+const press = (page, text) => page.locator('dialog button', { hasText: new RegExp(`^${text}$`) }).click();
+ui('layers: add, name, open, rename and delete', {}, async (page) => {
+  await status(page, 'Connected to Linux');
+  assert.deepEqual(await names(page), ['Dvorak', 'QWERTY', 'Maple', 'Universal', 'Num', 'Fn']); assert.match(await page.innerText('#layers'), /6 of 32 layers[\s\S]*1\.1 of 5\.9 kB/);
+  assert.equal(await page.locator('.delete').count(), 4); // Dvorak and Fn always stay
+  await page.click('#addLayer'); await press(page, 'Cancel'); await page.dblclick('#addLayer'); await count(page, 'dialog', 1); await page.keyboard.press('Escape'); await count(page, 'dialog', 0);
+  await page.click('#addLayer'); await press(page, 'Create'); assert.equal(await page.locator('dialog').count(), 1); // it needs a name
+  await page.keyboard.type('   '); await page.keyboard.press('Enter'); assert.equal(await page.locator('dialog').count(), 1);
+  await page.fill('#layerName', 'A name that is far too long'); assert.equal(await page.inputValue('#layerName'), 'A name that is far t');
+  await page.fill('#layerName', '<b>Games</b>'); await page.keyboard.press('Enter'); await notice(page, /Layer added/);
+  assert.deepEqual(await names(page), ['Dvorak', 'QWERTY', 'Maple', 'Universal', '<b>Games</b>', 'Num', 'Fn']); assert.match(await page.innerText('.unused'), /No key opens this layer/);
+  assert.equal(await page.locator('.key.changed').count(), 0); assert.match(await page.innerText('#layers'), /7 of 32 layers/);
+  await page.click('.rename'); await press(page, 'Cancel'); await page.click('.rename'); await page.fill('#layerName', 'Games'); await press(page, 'Rename'); await until(page, () => /Games/.test(document.querySelector('.item.current').textContent) && !/</.test(document.querySelector('.item.current').textContent));
+  await page.locator('.key').first().click(); await page.click('[data-group="q.letters"]'); await page.click('.options >> text="Z"'); await count(page, '.key.changed', 1);
+  await layer(page, 0); await page.key('U').click(); await page.click('[data-group="q.layers"]'); await page.click('.options [title="Turn the Games layer on or off"]'); await keyIs(page, 0, U, 0x5264);
+  await layer(page, 4); assert.equal(await page.locator('.unused').count(), 0);
+  await page.click('.current .delete'); assert.match(await page.innerText('dialog'), /Delete the Games layer\?[\s\S]*cannot be undone[\s\S]*stop working: 1/);
+  await page.keyboard.press('Enter'); await count(page, 'dialog', 0); assert.equal((await names(page)).length, 7); // Enter alone never deletes
+  await page.click('.current .delete'); await press(page, 'Delete'); await notice(page, /Games layer deleted/);
+  assert.equal((await names(page)).length, 6); assert.equal(await page.innerText('.item.current'), 'Dvorak'); await keyIs(page, 0, U, 0);
+  await page.click('#addLayer'); await page.fill('#layerName', 'Empty'); await press(page, 'Create'); await count(page, '.item', 7); await page.click('.current .delete'); assert.doesNotMatch(await page.innerText('dialog'), /stop working/); await press(page, 'Delete'); await count(page, '.item', 6);
+});
+ui('layers: the ones of the keyboard come back', {}, async (page) => {
+  await status(page, 'Connected to Linux');
+  await page.click('[aria-label="Delete the QWERTY layer"]'); assert.match(await page.innerText('dialog'), /bring it back later/); await press(page, 'Delete'); await count(page, '.item', 5);
+  await page.click('[aria-label="Delete the Universal layer"]'); await press(page, 'Delete'); await count(page, '.item', 4);
+  await layer(page, 3); assert.equal(await page.locator('.key.dim[aria-label="The QWERTY layer does not exist"]').count(), 1);
+  await page.click('#addLayer'); await press(page, 'QWERTY'); await count(page, '.item', 5); assert.equal(await page.locator('.item.current [role=radio]').innerText(), 'QWERTY');
+  await page.click('#choose'); await page.click('.langs >> text="Русский"'); await page.click('text=See its letters'); await count(page, '.item', 6); assert.equal(await page.inputValue('#layout'), 'ru');
+  await page.click('[aria-label="Delete the Num layer"]'); await press(page, 'Delete'); await count(page, '.item', 5);
+  await view(page, 3); await page.click('#restore'); assert.match(await page.innerText('#restore'), /\(1\)/); await page.click('#restore'); await notice(page, /original order/);
+  assert.deepEqual(await page.evaluate(() => window.turtle.sim.keys), DATA.factory);
+});
+ui('layers: no space left', {}, async (page) => {
+  await status(page, 'Connected to Linux'); const fill = () => page.evaluate(async () => { const kb = new window.Turtle.Keyboard({ send: (b) => window.turtle.sim.send(b) }), old = window.turtle.sim.onReceive; window.turtle.sim.onReceive = (d) => kb.link.onReceive(d); try { for (;;) await kb.addLayer(255, 'x'); } catch (x) { window.reason = x.reason; } window.turtle.sim.onReceive = old; });
+  await page.evaluate(() => { window.turtle.silent = true; }); await page.click('#addLayer'); await notice(page, /did not answer/); await page.evaluate(() => { window.turtle.silent = false; });
+  await fill(); assert.equal(await page.evaluate(() => window.reason), 1);
+  if (await page.isEnabled('#addLayer')) await page.click('#addLayer').catch(() => {}); // before the app looks again
+  await count(page, '.item', 32); assert.equal(await page.isDisabled('#addLayer'), true); assert.match(await page.getAttribute('#addLayer', 'title'), /no space for more layers/); assert.match(await page.innerText('#layers'), /5\.9 of 5\.9 kB/);
+  await page.evaluate(() => document.querySelector('#addLayer').disabled = false); await page.click('#addLayer'); await notice(page, /no space for more layers/);
+  // Only a layer of the keyboard would fit.
+  await page.click('[aria-label="Delete the Maple layer"]'); await press(page, 'Delete'); await count(page, '.item', 31);
+  await page.click('#addLayer'); assert.equal(await page.locator('#layerName').count(), 0); await press(page, 'Maple'); await count(page, '.item', 32);
+});
+ui('layers: changes made by another program', {}, async (page) => {
+  await status(page, 'Connected to Linux'); await layer(page, 1); await page.locator('.key').first().click();
+  await page.evaluate(() => { window.turtle.sim.remove(1); }); await page.click('[data-group="q.letters"]'); await page.click('.options >> text="Z"'); await notice(page, /Not enough space/);
+  await count(page, '.item', 5); assert.equal(await page.innerText('.item.current'), 'Dvorak');
+  await page.evaluate(() => { window.turtle.sim.remove(2); }); await count(page, '.item', 4); // seen without touching anything
+  // The keyboard refuses and then stops answering.
+  await page.key('U').click(); await page.evaluate(() => { const s = window.turtle.sim, send = s.send.bind(s); s.send = async (p) => { if (p[0] !== 5) return; delete s.keys[0]; await send(p); }; }); await page.click('[data-group="q.letters"]'); await page.click('.options >> text="Z"'); await notice(page, /Not enough space/); await page.waitForTimeout(2800);
 });
 ui('my languages: on, off, drag, click and the tricky symbols', { locale: 'es-CO' }, async (page) => {
   await status(page, 'Conectado a Linux');
@@ -168,11 +222,30 @@ ui('backup: saves, restores the original order and loads it back', {}, async (pa
   await page.click('#restore'); assert.match(await page.innerText('#restore'), /\(1\)/); await page.click('#restore'); await keyIs(page, 0, A, DATA.factory[0][A]);
   const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.click('text="Load backup"')]); await chooser.setFiles(file); await keyIs(page, 0, A, 0x1D); await notice(page, /Backup loaded/); await until(page, () => document.querySelector('#notice').hidden);
 });
+ui('backup: brings back the layers, their names and nothing else', {}, async (page) => {
+  await status(page, 'Connected to Linux'); const load = async (file) => { const [c] = await Promise.all([page.waitForEvent('filechooser'), page.click('text="Load backup"')]); await c.setFiles(file); await notice(page, /Backup loaded/); await until(page, () => document.querySelector('#notice').hidden); };
+  const mine = (place, name, code) => ({ place, name, keys: Array(84).fill(code) }), base = { app: 'turtle-config', version: 4, light: { mode: 1, brightness: 1, speed: 1, hue: 1, saturation: 1 }, colors: Array.from({ length: 76 }, () => [1, 2, 3]) };
+  const first = path.join(tmp, 'first.json'), second = path.join(tmp, 'second.json'), pick = (...p) => FACTORY.filter((l) => p.includes(l.place));
+  fs.writeFileSync(first, JSON.stringify({ ...base, layers: [...pick(0, 2, 31), mine(4, 'One', 4), mine(9, 'Two', 5)] })); fs.writeFileSync(second, JSON.stringify({ ...base, layers: [...pick(0, 1, 31), mine(4, 'Uno', 6), mine(9, 'Two', 5)] }));
+  await view(page, 3); await load(first); await view(page, 0); assert.deepEqual(await names(page), ['Dvorak', 'Maple', 'One', 'Two', 'Fn']);
+  await view(page, 3); await load(second); await view(page, 0); assert.deepEqual(await names(page), ['Dvorak', 'QWERTY', 'Uno', 'Two', 'Fn']);
+  const held = DATA.keys.map((k) => k.f * 7 + k.c); assert.ok(await page.evaluate((h) => h.every((i) => window.turtle.sim.keys[4][i] === 6 && window.turtle.sim.keys[9][i] === 5), held));
+  await view(page, 3); await page.click('#restore'); await page.click('#restore'); await notice(page, /original order/); await view(page, 0); assert.deepEqual(await names(page), ['Dvorak', 'QWERTY', 'Maple', 'Universal', 'Uno', 'Two', 'Num', 'Fn']); // yours stay
+});
+ui('backup: one that does not fit changes nothing', {}, async (page) => {
+  await status(page, 'Connected to Linux'); await view(page, 3); const file = path.join(tmp, 'big.json');
+  await page.evaluate(() => { const s = window.turtle.sim, get = s.onReceive, send = s.send.bind(s); s.send = async (p) => { const old = s.onReceive; s.onReceive = (d) => { if (d[0] === 8 && d[1] === 0 && d[2] === 2) { d[12] = 1200 >> 8; d[13] = 1200 & 255; } old(d); }; await send(p); }; void get; }); // a keyboard with less memory
+  fs.writeFileSync(file, JSON.stringify({ app: 'turtle-config', version: 4, light: { mode: 1, brightness: 1, speed: 1, hue: 1, saturation: 1 }, colors: Array.from({ length: 76 }, () => [1, 2, 3]), layers: [...FACTORY, { place: 4, name: 'x', keys: Array(84).fill(4) }] }));
+  const [c] = await Promise.all([page.waitForEvent('filechooser'), page.click('text="Load backup"')]); await c.setFiles(file); await notice(page, /Not enough space/);
+  assert.deepEqual(await page.evaluate(() => [window.turtle.sim.keys, window.turtle.sim.saves]), [DATA.factory, 0]);
+});
 test('backup: a damaged or hostile file changes nothing', async () => {
   const page = await open(); await status(page, 'Connected to Linux'); await view(page, 3);
-  const good = { app: 'turtle-config', version: 3, keys: DATA.factory, light: { mode: 1, brightness: 1, speed: 1, hue: 1, saturation: 1 }, colors: Array.from({ length: 76 }, () => [1, 2, 3]) };
-  const bad = { 'not json': '{', null: 'null', other: { app: 'x' }, version: { ...good, version: 2 }, 'keys type': { ...good, keys: 'x' }, layers: { ...good, keys: DATA.factory.slice(1) }, 'layer type': { ...good, keys: Array(7).fill('x') }, 'short layer': { ...good, keys: DATA.factory.map((l) => l.slice(1)) },
-    'big code': { ...good, keys: DATA.factory.map((l) => l.map(() => 70000)) }, 'negative code': { ...good, keys: DATA.factory.map((l) => l.map(() => -1)) }, 'text code': { ...good, keys: DATA.factory.map((l) => l.map(() => '<img src=x onerror=alert(1)>')) },
+  const good = { app: 'turtle-config', version: 4, layers: FACTORY, light: { mode: 1, brightness: 1, speed: 1, hue: 1, saturation: 1 }, colors: Array.from({ length: 76 }, () => [1, 2, 3]) };
+  const each = (f) => ({ ...good, layers: FACTORY.map(f) }), codes = (f) => each((l) => ({ ...l, keys: f(l.keys) }));
+  const bad = { 'not json': '{', null: 'null', other: { app: 'x' }, version: { ...good, version: 3 }, 'layers type': { ...good, layers: 'x' }, 'no Dvorak': { ...good, layers: FACTORY.slice(1) }, 'no Fn': { ...good, layers: FACTORY.slice(0, -1) }, 'layer type': { ...good, layers: Array(7).fill('x') }, 'empty layer': { ...good, layers: [null] },
+    'same place twice': { ...good, layers: [...FACTORY, FACTORY[1]] }, 'place 32': { ...good, layers: [...FACTORY, { ...FACTORY[0], place: 32 }] }, 'place -1': { ...good, layers: [...FACTORY, { ...FACTORY[0], place: -1 }] }, 'place text': each((l) => ({ ...l, place: String(l.place) })), 'name type': each((l) => ({ ...l, name: 5 })),
+    'keys type': codes(() => 'x'), 'short layer': codes((k) => k.slice(1)), 'big code': codes((k) => k.map(() => 70000)), 'negative code': codes((k) => k.map(() => -1)), 'text code': codes((k) => k.map(() => '<img src=x onerror=alert(1)>')),
     colors: { ...good, colors: 'x' }, '75 colors': { ...good, colors: good.colors.slice(1) }, 'color type': { ...good, colors: Array(76).fill('x') }, 'two channels': { ...good, colors: Array(76).fill([1, 2]) }, 'channel 256': { ...good, colors: Array(76).fill([1, 2, 256]) }, 'channel text': { ...good, colors: Array(76).fill([1, 2, '3']) }, light: { ...good, light: null }, 'light value': { ...good, light: { ...good.light, hue: 1.5 } }, prototype: '{"__proto__":{"app":"turtle-config"}}' };
   try {
     for (const [name, content] of Object.entries(bad)) {

@@ -34,6 +34,8 @@ for path in (f for f in files if f.suffix == '.md' and f.exists()):
         elif len(re.findall(r'^## ', text, re.M)) != len(re.findall(r'^## ', original.read_text(encoding='utf8'), re.M)):
             problems.append(f'{name}: not the same sections as {original.name}')
 for path in files:
+    if path.exists() and path.stat().st_size == 0:
+        problems.append(f'{path.relative_to(ROOT)}: the file is empty')
     if re.search(r'[^\x00-\x7f]', str(path.relative_to(ROOT))):
         problems.append(f'{path.relative_to(ROOT)}: the name has characters outside English')
 print('\n'.join(problems) or f'{len(files)} files checked')

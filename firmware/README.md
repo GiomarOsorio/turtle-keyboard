@@ -2,7 +2,7 @@
 
 [En español](README.es.md)
 
-QMK firmware for two YD-RP2040 boards, with Programmer Dvorak. This is the source: it has to be built to get the two `.uf2` files.
+QMK firmware for two YD-RP2040 or YD-RP2040-Lite boards, with Programmer Dvorak. This is the source: it has to be built to get the two `.uf2` files.
 
 ## Build
 
@@ -24,6 +24,9 @@ make turtle:default SIDE=right
 4. Unplug the USB, connect the TRRS and plug the USB into one half only.
 
 Load the boards before you solder them: that way you know they work.
+
+The same files work on both boards, even mixed, one of each. On the YD-RP2040-Lite there is no RESET button: use BOOT as above, Fn + Num
+or Fn + Undo. We have not checked if the Lite fits the cradle of the 3D parts, nor its current limit: measure both.
 
 ## Set up each computer (once)
 
@@ -75,6 +78,8 @@ to the keyboard themselves and fool the detection: in that case use Fn + Q.
 - **Fn + Num or Fn + Undo:** loading mode of the half that has the USB.
 - **Fn + J:** QWERTY. **Fn + K:** Maple. **Fn + A:** Universal. **Fn + Esc:** back to Dvorak.
 - **Num:** numbers on the right and mouse on the left.
+- **Your own layers:** create and delete them in Turtle Config. There can be 32 in all, on any of the two boards: that is the most QMK
+  has, and each one takes 188 bytes. Dvorak and Fn always stay. What does not fit is refused by the keyboard, whatever program sends it.
 - **Both little-finger Shifts at once:** Caps Word.
 - **Fn + Space:** next language on the computer.
 

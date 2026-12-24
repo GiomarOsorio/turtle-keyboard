@@ -22,6 +22,8 @@ run('a full session in demo mode', ['--demo'], async ({ page, errors }) => {
   await page.waitForSelector('text=Back to U'); assert.equal(await page.locator('.key.changed').count(), 1);
   await page.locator('nav button').nth(1).click(); await page.click('text="Matrix rain"'); await page.waitForSelector('[aria-pressed="true"] >> text="Matrix rain"').catch(() => page.waitForSelector('text="Matrix rain"'));
   await page.locator('nav button').nth(2).click(); await page.click('text="Paint all"');
+  await page.locator('nav button').nth(0).click(); await page.click('#addLayer'); await page.fill('#layerName', 'Games'); await page.keyboard.press('Enter'); await page.waitForSelector('.item.current >> text=Games');
+  await page.click('.current .delete'); await page.click('dialog .danger'); await page.waitForFunction(() => document.querySelectorAll('.item').length === 6);
   await page.locator('nav button').nth(3).click(); await page.click('#restore'); await page.click('#restore'); await page.waitForFunction(() => !document.querySelector('.key.changed'));
   assert.deepEqual(errors, []);
 });

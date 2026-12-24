@@ -8,6 +8,7 @@ RGB_MATRIX_DRIVER = custom
 SRC += tests/turtle/leds.c
 VPATH += drivers/led
 RGB_MATRIX_CUSTOM_KB = yes
+DYNAMIC_KEYMAP_ENABLE = yes
 VPATH += keyboards/turtle
 
 # Coverage

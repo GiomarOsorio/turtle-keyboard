@@ -1,0 +1,4 @@
+# Lets Turtle Config talk to the keyboard without being an administrator.
+#   sudo cp 59-turtle.rules /etc/udev/rules.d/
+#   sudo udevadm control --reload-rules && sudo udevadm trigger
+KERNEL=="hidraw*", SUBSYSTEM=="hidraw", ATTRS{idVendor}=="feed", ATTRS{idProduct}=="7654", MODE="0660", TAG+="uaccess"

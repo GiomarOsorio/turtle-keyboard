@@ -11,7 +11,7 @@ cp "$here"/{test_turtle.cpp,leds.c,config.h,turtle.h,test.mk,letters_expected.tx
 cp "$here/keymap.c" tests/test_common/keymap.c
 # The stock tests use a 4 x 10 matrix and 32 bytes of memory; this keyboard needs 12 x 7 and more memory.
 printf '#pragma once\n\n#ifndef MATRIX_ROWS\n#    define MATRIX_ROWS 4\n#    define MATRIX_COLS 10\n#endif\n' > tests/test_common/test_common.h
-sed -i 's/TOTAL_EEPROM_BYTE_COUNT 32$/TOTAL_EEPROM_BYTE_COUNT 4096/' platforms/eeprom.h
+sed -i 's/TOTAL_EEPROM_BYTE_COUNT 32$/TOTAL_EEPROM_BYTE_COUNT 8192/' platforms/eeprom.h
 
 make test:turtle QMK_BIN=true
 

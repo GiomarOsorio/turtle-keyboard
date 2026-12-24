@@ -2,7 +2,7 @@
 
 [In English](README.md)
 
-Firmware QMK para dos placas YD-RP2040, con Programmer Dvorak. Este es el código: hay que compilarlo para obtener los dos
+Firmware QMK para dos placas YD-RP2040 o YD-RP2040-Lite, con Programmer Dvorak. Este es el código: hay que compilarlo para obtener los dos
 archivos `.uf2`.
 
 ## Compilar
@@ -25,6 +25,10 @@ make turtle:default SIDE=right
 4. Desenchufa el USB, conecta el TRRS y enchufa el USB a una sola mitad.
 
 Carga las placas antes de soldar: así sabes que funcionan.
+
+Los mismos archivos sirven para las dos placas, incluso mezcladas, una de cada una. La YD-RP2040-Lite no trae botón RESET: usa BOOT como
+arriba, Fn + Núm o Fn + Deshacer. No hemos comprobado si la Lite entra en la cuna de las piezas 3D ni su tope de corriente: mide
+las dos cosas.
 
 ## Configurar cada computadora (una vez)
 
@@ -77,6 +81,8 @@ switches le hablan al teclado ellos mismos y engañan a la detección: en ese ca
 - **Fn + Núm o Fn + Deshacer:** modo de carga de la mitad que tiene el USB.
 - **Fn + J:** QWERTY. **Fn + K:** Maple. **Fn + A:** Universal. **Fn + Esc:** vuelve a Dvorak.
 - **Núm:** números a la derecha y ratón a la izquierda.
+- **Tus propias capas:** créalas y bórralas en Turtle Config. Puede haber 32 en total, en cualquiera de las dos placas: es lo máximo de
+  QMK, y cada una ocupa 188 bytes. Dvorak y Fn se quedan siempre. Lo que no cabe lo rechaza el teclado, lo mande el programa que lo mande.
 - **Los dos Shift del meñique a la vez:** Caps Word.
 - **Fn + Espacio:** siguiente idioma de la computadora.
 

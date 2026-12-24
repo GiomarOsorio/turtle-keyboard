@@ -38,5 +38,10 @@ void ws2812_flush(void) {
     memcpy(shown, out, sizeof out);
     frames++;
 }
+// Fake USB: counts the answers that the keyboard sends by itself.
+int refusals;
+void raw_hid_send(uint8_t *data, uint8_t length) {
+    refusals++;
+}
 #define TURTLE_IS_LEFT 1
 #include "keyboards/turtle/turtle.c"

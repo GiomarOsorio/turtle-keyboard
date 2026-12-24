@@ -12,11 +12,8 @@
 // The UNIVERSAL layer is a plain keyboard: there the computer can use any layout
 // (Russian, Arabic, French...) and it decides what comes out.
 #include QMK_KEYBOARD_H
+#include "layers.h"
 #include "letters.h"
-
-// MAC_LAYER is an empty layer: it only remembers that the computer is a Mac.
-// It travels to the other half with the other layers so that both show the color.
-enum layers { BASE, QWERTY, MAPLE, UNIVERSAL, NUM, FN, MAC_LAYER };
 
 enum custom_keys {
     MW_COPY = QK_KB_0,    // Copy (same order as in turtle-via.json)
@@ -105,14 +102,6 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
         _______, MAC_ISO, XXXXXXX, MW_HOME, MW_END,                                          KC_PGUP, KC_PGDN, XXXXXXX, INV_EXCLAM, _______,
         _______, _______, _______, _______, _______, _______,              NEXT_LANG,  _______, _______, _______, KC_RGUI, KC_RALT
     ),
-    [MAC_LAYER] = LAYOUT(
-        _______, _______, _______, _______, _______, _______, _______,     _______, _______, _______, _______, _______, _______, _______,
-        _______, _______, _______, _______, _______, _______, _______,     _______, _______, _______, _______, _______, _______, _______,
-        _______, _______, _______, _______, _______, _______, _______,     _______, _______, _______, _______, _______, _______, _______,
-        _______, _______, _______, _______, _______, _______,                       _______, _______, _______, _______, _______, _______,
-        _______, _______, _______, _______, _______,                                         _______, _______, _______, _______, _______,
-        _______, _______, _______, _______, _______, _______,              _______, _______, _______, _______, _______, _______
-    ),
 };
 // clang-format on
 
@@ -124,18 +113,19 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
         .negative_mod_mask = 0, .custom_action = NULL, .context = NULL,     \
         .trigger = (base), .replacement = (result), .enabled = (when)          \
     }
-#define DV(base, result) SHIFT_GIVES_IF((1 << BASE) | (1 << NUM), base, result, NULL)
-#define QW(base, result) SHIFT_GIVES_IF(1 << QWERTY, base, result, NULL)
+#define ON_DVORAK (((layer_state_t)1 << BASE) | ((layer_state_t)1 << NUM))
+#define DV(base, result) SHIFT_GIVES_IF(ON_DVORAK, base, result, NULL)
+#define QW(base, result) SHIFT_GIVES_IF((layer_state_t)1 << QWERTY, base, result, NULL)
 
 static bool grave_normal = true;  // ` is on its usual key
 static bool grave_iso    = false; // the Mac swapped it with the ISO key
 
 const key_override_t *key_overrides[] = {
     // Programmer Dvorak
-    SHIFT_GIVES_IF((1 << BASE) | (1 << NUM), KC_DLR, KC_TILD, &grave_normal),
-    SHIFT_GIVES_IF((1 << BASE) | (1 << NUM), KC_DLR, S(KC_NUBS), &grave_iso),
-    SHIFT_GIVES_IF((1 << BASE) | (1 << NUM), KC_HASH, KC_GRV, &grave_normal),
-    SHIFT_GIVES_IF((1 << BASE) | (1 << NUM), KC_HASH, KC_NUBS, &grave_iso),
+    SHIFT_GIVES_IF(ON_DVORAK, KC_DLR, KC_TILD, &grave_normal),
+    SHIFT_GIVES_IF(ON_DVORAK, KC_DLR, S(KC_NUBS), &grave_iso),
+    SHIFT_GIVES_IF(ON_DVORAK, KC_HASH, KC_GRV, &grave_normal),
+    SHIFT_GIVES_IF(ON_DVORAK, KC_HASH, KC_NUBS, &grave_iso),
     DV(KC_AMPR, KC_PERC), DV(KC_LBRC, KC_7), DV(KC_LCBR, KC_5), DV(KC_RCBR, KC_3),
     DV(KC_LPRN, KC_1),    DV(KC_EQL, KC_9),  DV(KC_ASTR, KC_0), DV(KC_RPRN, KC_2),
     DV(KC_PLUS, KC_4),    DV(KC_RBRC, KC_6), DV(KC_EXLM, KC_8), DV(KC_AT, KC_CIRC),
@@ -152,11 +142,9 @@ static os_variant_t current_os = OS_LINUX;
 #ifdef RGB_MATRIX_ENABLE
 // Copy and Cut show the computer: white on Mac, orange on Linux.
 bool rgb_matrix_indicators_advanced_user(uint8_t led_min, uint8_t led_max) {
-    const bool mac = layer_state_is(MAC_LAYER);
-
     for (uint8_t i = led_min; i < led_max; i++) {
         if (i == g_led_config.matrix_co[1][6] || i == g_led_config.matrix_co[7][6]) {
-            if (mac) {
+            if (turtle_mac) {
                 rgb_matrix_set_color(i, 60, 60, 60);
             } else {
                 rgb_matrix_set_color(i, 90, 30, 0);
@@ -175,11 +163,7 @@ static void set_os(os_variant_t os) {
     current_os      = os;
     grave_iso    = IS_MAC && mac_iso;
     grave_normal = !grave_iso;
-    layer_state_set(layer_state); // sets or clears MAC_LAYER again
-}
-
-layer_state_t layer_state_set_user(layer_state_t state) {
-    return IS_MAC ? (state | ((layer_state_t)1 << MAC_LAYER)) : (state & ~((layer_state_t)1 << MAC_LAYER));
+    turtle_mac   = IS_MAC;
 }
 
 void keyboard_post_init_user(void) {

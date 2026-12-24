@@ -11,9 +11,10 @@ const T = require('../../src/keyboard.js');
 
 const fresh = () => { const link = new T.DemoLink(); return { link, kb: new T.Keyboard(link) }; };
 
-test('reads the 7 factory layers', async () => {
+const FACTORY = [0, 1, 2, 3, 30, 31], INFO = { protocol: 3, mac: true, layers: FACTORY, used: 6 * 188, total: 32 * 188, each: 188 };
+test('reads the 6 factory layers', async () => {
   const { kb } = fresh();
-  assert.deepEqual(await kb.check(), { protocol: 2, mac: true });
+  assert.deepEqual(await kb.check(), INFO);
   assert.deepEqual(await kb.readKeys(), DATA.factory);
 });
 test('changes one key and nothing else', async () => {
@@ -64,7 +65,7 @@ test('legends: what Shift gives on each layer', () => {
   for (const [a, b] of Object.entries(qwerty)) assert.deepEqual(shown(a, 1), [a, b]);
 });
 test('every factory key has a name', () => {
-  for (let c = 0; c < 6; c++) for (const t of DATA.keys) assert.notEqual(T.describe(DATA.factory[c][t.f * 7 + t.c]).text, '?');
+  for (const c of FACTORY) for (const t of DATA.keys) assert.notEqual(T.describe(DATA.factory[c][t.f * 7 + t.c]).text, '?');
   assert.equal(T.describe(0x0100 | 6).text, 'Ctrl+C');
   assert.equal(T.describe(0x0A00 | 0x1D).text, 'Shift+Cmd+Z');
 });
@@ -91,7 +92,7 @@ test('Shift, Ctrl and Fn are on the thumbs and stay on the pinky', () => {
   const en = (f, c) => T.describe(DATA.factory[0][f * 7 + c]).text;
   assert.deepEqual([en(5, 4), en(5, 2), en(11, 4), en(11, 2)], ['Shift 1×', 'Ctrl 1×', 'Ctrl → 1×', 'Fn 1×']);
   assert.deepEqual([en(3, 0), en(2, 0), en(4, 0), en(10, 0)], ['Shift', 'Ctrl', 'Fn', 'Fn']);
-  const fn = (f, c) => T.describe(DATA.factory[5][f * 7 + c]).text;
+  const fn = (f, c) => T.describe(DATA.factory[31][f * 7 + c]).text;
   assert.deepEqual([fn(4, 3), fn(4, 4), fn(10, 4), fn(10, 3)], ['Start', 'End', 'PgUp', 'PgDn']);
 });
 test('my languages: every letter exists and every language can be written', () => {
@@ -126,11 +127,16 @@ test('hid: finds only the Turtle, talks to it and closes it', async () => {
   assert.deepEqual([other, noRaw, new FakeDevice({ productId: 2 }), good].map(T.isTurtle), [false, false, false, true]);
   const kb = await withHid({ getDevices: async () => [other, noRaw, good] }, T.search);
   assert.equal(good.opened, true);
-  assert.deepEqual(await kb.check(), { protocol: 2, mac: true });
+  assert.deepEqual(await kb.check(), INFO);
   assert.ok(good.sent.every(([id, n]) => id === 0 && n === 32));
   await kb.close(); assert.equal(good.opened, false);
   const again = new FakeDevice({ opened: true, open: async () => { throw new Error('must not open twice'); }, close: async () => { throw new Error('gone'); } });
   await (await withHid({ getDevices: async () => [again] }, T.search)).close(); // an unplugged device must not throw
+});
+test('the Linux permission is for the same keyboard that the app looks for', () => {
+  const rule = fs.readFileSync(path.join(__dirname, '../../59-turtle.rules'), 'utf8').split('\n').filter((l) => l && !l.startsWith('#'));
+  assert.equal(rule.length, 1); const id = (k) => parseInt(rule[0].match(new RegExp(`ATTRS\\{${k}\\}=="(\\w{4})"`))[1], 16);
+  assert.ok(T.isTurtle(new FakeDevice({ vendorId: id('idVendor'), productId: id('idProduct') }))); assert.match(rule[0], /SUBSYSTEM=="hidraw".*TAG\+="uaccess"/);
 });
 test('hid: nothing connected, no WebHID, or a device that does not open', async () => {
   assert.equal(await withHid(undefined, T.search), null);
@@ -158,6 +164,42 @@ test('reports a cable that fails while writing', async () => {
   const kb = new T.Keyboard({ send: async () => { throw new Error('unplugged'); }, close: async () => {} });
   await assert.rejects(kb.request([1]), /Could not write/);
 });
+test('layers: creates, names, renames and deletes them', async () => {
+  const { link, kb } = fresh();
+  assert.equal(await kb.addLayer(T.ANY, '  Juegos\n'), 4); assert.equal(await kb.addLayer(T.ANY, 'ñandú 🎮🎮🎮🎮'), 5);
+  assert.deepEqual(await kb.readNames([0, 4, 5]), { 4: 'Juegos', 5: 'ñandú 🎮🎮🎮' });
+  assert.deepEqual((await kb.readKeys([4]))[4], Array(84).fill(1));
+  await kb.renameLayer(4, '12345678901234567890+'); assert.deepEqual(await kb.readNames([4]), { 4: '12345678901234567890' });
+  assert.deepEqual({ ...await kb.check(), mac: true }, { ...INFO, layers: [0, 1, 2, 3, 4, 5, 30, 31], used: 8 * 188 });
+  const codes = [0x5204, 0x5224, 0x5264, 0x5284, 0x5225, 4];
+  for (const [i, c] of codes.entries()) await kb.setKey(5, 0, i, c);
+  await kb.deleteLayer(4);
+  assert.deepEqual((await kb.readKeys([5]))[5].slice(0, 6), [0, 0, 0, 0, 0x5225, 4]); // only the keys that opened it
+  await kb.deleteLayer(3); link.keys[0][0] = 0x5263;
+  assert.equal(await kb.addLayer(3), 3); assert.deepEqual((await kb.readKeys([3]))[3], DATA.factory[3]);
+  assert.equal(link.keys[0][0], 0x5263); // the keys of a factory layer work again when it comes back
+});
+test('layers: the keyboard says why it refuses something', async () => {
+  const { kb } = fresh(), reason = (n, re) => (x) => x.reason === n && re.test(x.message), space = reason(1, /Not enough space/), other = reason(2, /layers are different/);
+  await assert.rejects(kb.setKey(4, 0, 0, 4), space); // a layer that does not exist takes no keys
+  for (const p of [0, 31, 4]) await assert.rejects(kb.deleteLayer(p), other);
+  await assert.rejects(kb.addLayer(1), other); await assert.rejects(kb.addLayer(32), space);
+  await assert.rejects(kb.renameLayer(1, 'x'), other); await assert.rejects(kb.readNames([9]), other);
+  for (let p = 4; p <= 29; p++) assert.equal(await kb.addLayer(), p);
+  const full = await kb.check(); assert.deepEqual([full.layers.length, full.used], [32, full.total]);
+  await assert.rejects(kb.addLayer(), space);
+  await assert.rejects(kb.request([0x55]), reason(0, /firmware/));
+});
+test('layers: how the keys that open them are shown', () => {
+  T.useLayers([0, 2, 5, 6, 31], { 5: 'Games' });
+  const v = (c) => { const d = T.describe(c); return [d.text, d.name, d.gone]; };
+  assert.deepEqual(T.layerCodes().map((c) => T.describe(c).text), ['Dvorak', 'Maple ↓', 'Maple', 'Maple 1×', 'Games ↓', 'Games', 'Games 1×', '6 ↓', '6', '6 1×', 'Fn']);
+  assert.deepEqual(v(0x5225), ['Games ↓', 'Games layer while held', false]); assert.deepEqual(v(0x5265), ['Games', 'Turn the Games layer on or off', false]);
+  assert.deepEqual(v(0x5285), ['Games 1×', 'Games layer for the next key', false]); assert.deepEqual(v(0x5205), ['Games', 'Turn the Games layer on or off', false]);
+  assert.deepEqual(v(0x5200), ['Dvorak', 'Back to the Dvorak layer', false]); assert.deepEqual(v(0x5261), ['QWERTY', 'The QWERTY layer does not exist', true]);
+  assert.equal(T.describe(0x5240).text, '?'); // another QMK key in the same range
+  T.useLayers(T.factoryPlaces, {});
+});
 test('refuses a firmware with another protocol or another number of LEDs', async () => {
   for (const [i, v] of [[3, 1], [5, 75]]) {
     const { link, kb } = fresh(), send = link.send.bind(link), get = link.onReceive;
@@ -175,10 +217,10 @@ test('saves lights and colors, and reports a Linux computer', async () => {
 test('legends: combinations, unknown codes and odd layouts', () => {
   assert.equal(T.describe(0x0100 | 0xFE).text, 'Ctrl+?');
   assert.deepEqual([T.describe(0x7777).text, T.describe(0x7777).name], ['?', '0x7777']);
-  assert.equal(T.layerName(4), 'Num'); assert.equal(T.layerName(1), 'QWERTY');
+  assert.equal(T.layerName(30), 'Num'); assert.equal(T.layerName(1), 'QWERTY');
   assert.deepEqual(T.legend(0x14, 3, 'nope').text, 'Q'); // unknown layout: the plain legend
-  assert.equal(T.legend(0x14, 2).text, 'Q'); assert.equal(T.legend(0x04, 4).text, 'A');
-  for (const c of DATA.codes) for (let l = 0; l < 6; l++) for (const [id] of DATA.layouts.list) { const g = T.legend(c[0], l, id); assert.ok(g.text && g.name, `${c[0]} ${l} ${id}`); if (l !== 3) break; }
+  assert.equal(T.legend(0x14, 2).text, 'Q'); assert.equal(T.legend(0x04, 30).text, 'A');
+  for (const c of DATA.codes) for (const l of FACTORY) for (const [id] of DATA.layouts.list) { const g = T.legend(c[0], l, id); assert.ok(g.text && g.name, `${c[0]} ${l} ${id}`); if (l !== 3) break; }
 });
 test('works the same when loaded in a page', () => {
   const files = ['i18n', 'data', 'keyboard', 'effects'].map((f) => require.resolve(`../../src/${f}.js`)), old = files.map((f) => require.cache[f]);
