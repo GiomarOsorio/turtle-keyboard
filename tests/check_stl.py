@@ -5,7 +5,10 @@ from collections import Counter
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent / '3d'
-HALVES = ['shell_top', 'shell_bottom', 'base', 'prop']
+EDITIONS = {  # folder: (bed in mm, parts with a left and a right half)
+    '256mm': (256, ['shell_top', 'shell_bottom', 'base', 'prop']),
+    '180mm': (180, ['shell_top_keys', 'shell_top_palm', 'shell_bottom_keys', 'shell_bottom_palm', 'base', 'prop']),
+}
 
 
 def read(path):
@@ -49,18 +52,22 @@ def main():
     good, seen = True, {}
     for path in sorted(ROOT.rglob('*.stl')):
         try:
-            size, volume, ok = check(path, 180 if '180mm' in path.parts else 256)
+            size, volume, ok = check(path, EDITIONS.get(path.parent.name, (180,))[0])
         except ValueError as error:
             print(f'FAIL {path.name} {error}')
             good = False
             continue
-        seen[path.stem] = (size, volume)
+        seen[path.parent.name, path.stem] = (size, volume)
         good &= ok
-    for name in HALVES:  # both halves are mirror images
-        left, right = seen.get(name + '_left'), seen.get(name + '_right')
-        if not left or not right or abs(left[1] - right[1]) > 1 + right[1] * 0.001 or any(abs(a - b) > 0.1 for a, b in zip(left[0], right[0])):
-            print(f'FAIL {name}: the left and right halves do not match')
+    for folder, (_, parts) in EDITIONS.items():
+        if (folder, 'hinge') not in seen:
+            print(f'FAIL {folder}: hinge.stl is missing')
             good = False
+        for name in parts:  # both halves are mirror images
+            left, right = seen.get((folder, name + '_left')), seen.get((folder, name + '_right'))
+            if not left or not right or abs(left[1] - right[1]) > 1 + right[1] * 0.001 or any(abs(a - b) > 0.1 for a, b in zip(left[0], right[0])):
+                print(f'FAIL {folder}/{name}: the left and right halves do not match')
+                good = False
     return 0 if good else 1
 
 

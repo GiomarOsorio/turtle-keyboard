@@ -12,7 +12,7 @@ Programmer Dvorak by default, on Mac and Linux. [En español](README.es.md)
 
 | Folder | What is inside |
 |---|---|
-| [`3d/`](3d) | STL files. Print one of each, and 8 of `hinge.stl` |
+| [`3d/`](3d) | STL files in two editions: 256 mm bed, or 180 mm bed such as the A1 mini. [Which one to print](3d/README.md) |
 | [`docs/`](docs) | [Ergonomics and evidence](docs/ergonomics.md), [assembly guide](docs/assembly.md), [wiring diagram](docs/wiring-diagram.pdf) and [shopping list](docs/shopping-list.xlsx) |
 | [`firmware/`](firmware) | QMK firmware for two YD-RP2040 boards ([guide](firmware/README.md)) |
 | [`app/`](app) | Turtle Config: change keys, lighting and colors, in 16 languages |

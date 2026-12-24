@@ -2,11 +2,14 @@
 
 [En español](assembly.es.md)
 
-Print one of each file in `3d/`, and 8 of `hinge.stl`.
+There are two editions: [256 mm bed and 180 mm bed](../3d/README.md), such as the A1 mini. Print one of each file in the folder
+you choose, and 8 of `hinge.stl`.
 
 ## Parts of each half
 
 Do not mirror anything in the slicer: each half has its own file.
+
+256 mm edition:
 
 | File | Size | What it is |
 |---|---|---|
@@ -16,22 +19,54 @@ Do not mirror anything in the slicer: each half has its own file.
 | `prop` | 43 x 80 mm | Leg that sets the angle |
 | `hinge` | 4 per half, 8 in total | The same part for both sides |
 
-## Printing (256 x 256 mm bed)
+180 mm edition:
 
-- Print every part in the orientation of the file.
-- `shell_top`: PLA or PETG, 3 walls, 15 %. Tree supports under the keys and the rim. Clean the claws of each socket well.
-- `shell_bottom`: PLA or PETG, 3 walls, 15 %, no supports. The sides open outwards: check the preview.
+| File | Size | What it is |
+|---|---|---|
+| `shell_top_keys` | 175 x 175 mm, 99 mm high | Key wells with all 38 sockets |
+| `shell_top_palm` | 156 x 156 mm | Palm rest |
+| `shell_bottom_keys` | 175 x 159 mm | Lower half under the keys, with USB-C, TRRS and the RP2040 cradle |
+| `shell_bottom_palm` | 175 x 175 mm | Lower half under the palm |
+| `base` | 162 x 175 mm | Frame that stays on the desk |
+| `prop` | 53 x 80 mm | Leg that sets the angle |
+| `hinge` | 4 per half, 8 in total | The same part for both sides |
+
+## Printing
+
+Print every part in the orientation of the file.
+
+- Upper shells: PLA or PETG, 3 walls, 15 %. Tree supports under the keys and the rim. Clean the claws of each socket well.
+- Lower shells: PLA or PETG, 3 walls, 15 %. The sides open outwards: check the preview. `shell_bottom` needs no supports;
+  `shell_bottom_palm` needs some under the ledge of the joint.
 - `base`: PETG, 5 walls, 80 %.
 - `prop` and `hinge`: PETG, 6 walls, 100 %.
 
+Only in the 180 mm edition:
+
+- `shell_top_keys` comes tilted 20° because it does not fit flat. It needs a lot of support and time.
+- There is about 2 mm of free bed on each side of the largest parts: a wide brim does not fit.
+
 ## Hardware (whole keyboard)
 
-- 14 M3 x 8 countersunk screws: lower shell to upper shell, 7 per half.
-- 16 M3 x 8 countersunk screws: hinges to the lower shell, 8 per half.
-- 8 M3 x 25 socket head screws: hinge pins.
-- 30 M3 heat-set inserts, 5 mm long.
-- 14 rubber feet, 10 mm wide and about 3 mm high, 7 per base.
-- 4 zip ties for the RP2040 boards.
+| | 256 mm | 180 mm |
+|---|---|---|
+| M3 x 8 countersunk screws | 30 | 46 |
+| M3 heat-set inserts, 5 mm long | 30 | 46 |
+| M3 x 25 socket head screws, the hinge pins | 8 | 8 |
+| Rubber feet, 10 mm wide and about 3 mm high | 18 | 18 |
+| Zip ties for the RP2040 boards | 4 | 4 |
+
+In both editions, 7 of the M3 x 8 of each half join the lower and upper shells, and 8 hold the hinges. The 180 mm edition uses
+8 more per half to join the pieces. The 9 rubber feet of each base go in its 9 round recesses. Do not leave any out: two of them
+hold the bars where the prop rests.
+
+## Order of assembly for the 180 mm edition
+
+1. **Upper shell:** turn it upside down, rest `shell_top_palm` on the tongue of `shell_top_keys` and fit 4 M3 x 8 from below.
+2. **Lower shell:** rest `shell_bottom_palm` on the tongue of `shell_bottom_keys` and fit 4 M3 x 8 from below.
+3. **Electronics:** as in the 256 mm edition.
+4. **Close** with 7 M3 x 8 per half. The two joints are not aligned, so the shells hold each other.
+5. **Stand:** hinges, prop and base at the end.
 
 ## Stand
 
@@ -70,18 +105,22 @@ You need 72 of 1u and 4 of 2u.
 
 ## Before you print everything
 
-1. Print `test_one_key.stl` and try a Plum Twist board in it.
+1. Print [`test_one_key.stl`](../3d/test_one_key.stl) and try a Plum Twist board in it.
 2. Print one base, one prop and 4 hinges, and check that they turn and fit.
 
 ## Checked on the computer
 
+Both editions, except where it says otherwise:
+
 - RP2040: 0.26 mm of clearance at its tightest point, the tip of the USB. That is little: check that it goes in before you screw.
 - Sockets and boards to the lower shell: 2.6 mm or more for the wires.
-- Key fully pressed to the shell: 1.2 mm. The OEM, DCS and Cherry profiles were not measured again with this shape.
+- Key fully pressed to the shell: 1.1 to 1.2 mm. The OEM, DCS and Cherry profiles were not measured again with this shape.
 - All 76 boards have room to go in (6.1 mm) and turn.
 - No collisions between parts when folded and at 8, 14 and 20 degrees. The movement between positions was not checked.
-- Base and prop with 10 kg on the palm rest: estimated factors of 2.1 to 2.3 at 8 and 14 degrees (the target was 2). Not
-  calculated at 20 degrees. Knocks, heat and screws are not included.
+- Base with 10 kg on one half, at 8, 14 and 20 degrees: estimated factors of 2.7 or more in the 256 mm edition and 3.3 or more in
+  the 180 mm one (the target was 2). Prop: 2.1. Knocks, heat and screws are not included.
+- Only in the 180 mm edition: with 10 kg on the rear inner corner the factor drops to 1.3 and the lower shell bends about 3.5 mm.
+  Do not lean there.
 - Tipping: with about 1 kg on the outer edge, the half can lift. Do not lean there.
 - The mesh of `shell_top` has tiny folds: check it layer by layer in the slicer.
 
