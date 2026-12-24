@@ -347,9 +347,11 @@ ui('macros: on Windows they warn about the letters, and a name is written with a
 });
 
 // ---- The web version ----
-const atPage = async (page, where = '/') => { await page.goto(new URL(where, page.url()).href); await page.waitForSelector('#board.ready', { timeout: 30000 }); };
+const atPage = async (page, where = '/') => { await page.goto(new URL(where, page.url()).href); await page.waitForSelector('#board.ready', { timeout: 30000 }); await page.waitForTimeout(100); await draw(page); };
+// Draws the live keyboard once and stops it: without a graphics card, as in CI, drawing all the time leaves no room for the clicks.
+const draw = (page) => page.evaluate(() => new Promise((done) => { let drawn = false; window.turtle.each(() => { if (drawn) return; drawn = true; window.turtle.run(false); done(); }); window.turtle.run(false); window.turtle.run(true); }));
 // Goes to a section of the page and waits for the live keyboard to look from there.
-const section = async (page, id) => { await page.evaluate((i) => { const s = document.getElementById(i); scrollTo(0, s.offsetTop + innerHeight * 0.3); }, id); await page.waitForSelector(`nav a[href="#${id}"][aria-current]`, { state: 'attached' }); };
+const section = async (page, id) => { await page.evaluate((i) => { const s = document.getElementById(i); scrollTo(0, s.offsetTop + innerHeight * 0.3); }, id); await page.waitForSelector(`nav a[href="#${id}"][aria-current]`, { state: 'attached' }); await draw(page); };
 const calm = { onWeb: true, reducedMotion: 'reduce' };
 ui('web: the page of the keyboard speaks both languages, fits everywhere and leads to the app', calm, async (page) => {
   await status(page, 'Connected to Linux'); await atPage(page); assert.match(await page.innerText('h1'), /wrists straight/);
@@ -371,11 +373,11 @@ ui('web: the live keyboard answers to the page and to your own keyboard', calm, 
   await section(page, 'tilt'); await page.click('#angles [data-v="20"]'); assert.equal(await now('tilt'), 20); assert.match(await page.innerText('#angleText'), /only if it feels good/);
   await section(page, 'keys'); await page.click('#layers [data-v="1"]'); assert.equal(await page.getAttribute('#layers [data-v="1"]', 'aria-pressed'), 'true');
   // Looks for a key on the drawing, as a finger would, and touches it.
-  await page.waitForTimeout(300); const spot = await page.evaluate(() => { for (let y = 200; y < 700; y += 10) for (let x = 500; x < 1200; x += 10) if (window.turtle.keyAt(x, y) === 40) return [x, y]; return null; });
+  const spot = await page.evaluate(() => { for (let y = 200; y < 700; y += 10) for (let x = 500; x < 1200; x += 10) if (window.turtle.keyAt(x, y) === 40) return [x, y]; return null; });
   await page.mouse.click(...spot); await until(page, () => / on QWERTY:/.test(document.querySelector('#keyText').innerText));
   await section(page, 'light'); assert.equal(await now('night'), 1); await page.click('#modes [data-v="17"]'); await page.keyboard.press('a'); await page.fill('#hue', '10');
   await section(page, 'inside'); await page.click('#editions [data-v="180"]'); assert.equal(await now('edition'), '180'); assert.match(await page.innerText('#editionText'), /12 large parts/);
-  await page.click('#sees [data-v=one]'); assert.equal(await now('single'), 'one'); await page.fill('#apart', '0'); assert.equal(await now('apart'), 0); await page.click('#sees [data-v=board]'); assert.match(await page.innerText('#editionText'), /YD-RP2040/);
+  await page.click('#sees [data-v=one]'); assert.equal(await now('single'), 'one'); await draw(page); await page.fill('#apart', '0'); assert.equal(await now('apart'), 0); await page.click('#sees [data-v=board]'); assert.match(await page.innerText('#editionText'), /YD-RP2040/); await draw(page);
 });
 ui('web: without 3D the page shows a picture and all its words', { ...calm, init: () => { delete window.WebGL2RenderingContext; } }, async (page) => {
   await page.goto(new URL('/', page.url()).href); await page.waitForSelector('#poster:not([hidden])'); assert.equal(await page.isVisible('#loading'), false); assert.match(await page.innerText('#make'), /3D printer/);
