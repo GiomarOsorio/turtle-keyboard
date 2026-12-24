@@ -113,4 +113,6 @@ Use [Turtle Config](../app). VIA also works:
 2. Settings > turn on "Show Design tab". In Design, load `turtle-via.json`.
 3. Authorize the keyboard. Keys are in Configure > Keymap and light in Configure > Lights.
 
+Macros: make them in Turtle Config, not in VIA. They use the same memory but are written in another way, so that they can type ñ and accents.
+
 Changes are saved in the half that has the USB: always use the same one.

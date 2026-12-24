@@ -11,7 +11,7 @@ const T = require('../../src/keyboard.js');
 
 const fresh = () => { const link = new T.DemoLink(); return { link, kb: new T.Keyboard(link) }; };
 
-const FACTORY = [0, 1, 2, 3, 30, 31], INFO = { protocol: 3, mac: true, layers: FACTORY, used: 6 * 188, total: 32 * 188, each: 188 };
+const FACTORY = [0, 1, 2, 3, 30, 31], INFO = { protocol: 4, mac: true, layers: FACTORY, used: 6 * 188, total: 32 * 188, each: 188 };
 test('reads the 6 factory layers', async () => {
   const { kb } = fresh();
   assert.deepEqual(await kb.check(), INFO);
@@ -204,6 +204,41 @@ test('layers: how the keys that open them are shown', () => {
   assert.equal(T.describe(0x5240).text, '?'); // another QMK key in the same range
   T.useLayers(T.factoryPlaces, {});
 });
+const EXAMPLE = [{ name: 'Año', steps: [{ text: 'Señor Ñandú\n\t~ ¿€? İ' }, { key: 0x0106 }, { wait: 500 }, { text: 'x' }, { key: 0x7E00 }] }, null, { name: '', steps: [] }];
+const all32 = (list) => [...list, ...Array(32 - list.length).fill(null)];
+test('macros: go to the keyboard and come back', async () => {
+  const { kb, link } = fresh(), first = await kb.readMacros();
+  assert.deepEqual(first, { macros: all32([]), total: 2027, interrupted: false });
+  await kb.saveMacros(all32(EXAMPLE));
+  assert.deepEqual((await kb.readMacros()).macros, all32(EXAMPLE));
+  // The same bytes that the test of the firmware plays.
+  assert.deepEqual([...link.macros.slice(0, 5)], [0x41, 0xC3, 0xB1, 0x6F, 4]);
+  assert.deepEqual(T.encodeMacros([{ name: 'x', steps: [{ key: 0x7E00 }, { wait: 2000 }, { text: 'Ñ\r\n' }] }]), [0x78, 4, 1, 0x81, 0xFC, 0x80, 2, 0x81, 0xC8, 3, 0xC3, 0xB1, 10, 0]);
+});
+test('macros: only what changes is sent, and the keyboard knows when it is complete', async () => {
+  const { kb, link } = fresh(); await kb.readMacros(); await kb.saveMacros(all32(EXAMPLE));
+  const send = link.send.bind(link), sent = []; link.send = (p) => { sent.push([p[1] << 8 | p[2], p[3], p[4]]); return send(p); };
+  await kb.saveMacros(all32([EXAMPLE[0], null, { name: 'z', steps: [] }]));
+  assert.equal(sent.length, 3); assert.deepEqual([sent[0], sent[2]], [[2026, 1, 1], [2026, 1, 0]]);
+  link.macros[2026] = 1; assert.equal((await kb.readMacros()).interrupted, true);
+});
+test('macros: what does not fit or cannot be typed is not sent', async () => {
+  const { kb, link } = fresh(); await kb.readMacros(); const before = link.macros.slice(), one = (text) => all32([{ name: 'a', steps: [{ text }] }]);
+  await assert.rejects(kb.saveMacros(one('x'.repeat(1994))), /do not fit/); await assert.rejects(kb.saveMacros(one('a 😀 я 😀')), /cannot type: 😀 я\./);
+  assert.deepEqual(link.macros, before);
+  await kb.saveMacros(one('x'.repeat(1993))); assert.equal((await kb.readMacros()).macros[0].steps[0].text.length, 1993);
+  assert.deepEqual(T.cannotType('n\u0303 ñ ß “ok”'), []); // a loose tilde is joined to its letter
+});
+test('macros: odd bytes never break the app', () => {
+  assert.deepEqual(T.decodeMacros(Uint8Array.from([65, 66, 0, 4, 1, 0x80]), 4), [null, { name: '', steps: [{ key: 0 }] }, null, null]);
+  for (let n = 0; n < 300; n++) { const b = Uint8Array.from({ length: 60 }, () => Math.floor(Math.random() * 256)); assert.equal(T.decodeMacros(b, 32).length, 32); }
+});
+test('macros: how their keys are shown, and what they can press', () => {
+  T.useMacros(EXAMPLE); assert.deepEqual(T.macroCodes(), [0x7700, 0x7702]);
+  assert.deepEqual([T.describe(0x7700).text, T.describe(0x7700).name, T.describe(0x7702).text], ['Año', 'Plays the macro Año', 'Macro 3']);
+  assert.equal(T.describe(0x7701).gone, true); T.useMacros([]); assert.match(T.describe(0x7700).name, /does not exist/);
+  assert.deepEqual([4, 0x0106, 0x7E00, 0x7E11, 0, 0x5201, 0x7700, 0x7E0F].map(T.fitsMacro), [true, true, true, true, false, false, false, false]);
+});
 test('refuses a firmware with another protocol or another number of LEDs', async () => {
   for (const [i, v] of [[3, 1], [5, 75]]) {
     const { link, kb } = fresh(), send = link.send.bind(link), get = link.onReceive;
@@ -220,7 +255,7 @@ test('saves lights and colors, and reports a Linux computer', async () => {
 });
 test('legends: combinations, unknown codes and odd layouts', () => {
   assert.equal(T.describe(0x0100 | 0xFE).text, 'Ctrl+?');
-  assert.deepEqual([T.describe(0x7777).text, T.describe(0x7777).name], ['?', '0x7777']);
+  assert.deepEqual([T.describe(0x6777).text, T.describe(0x6777).name], ['?', '0x6777']);
   assert.equal(T.layerName(30), 'Num'); assert.equal(T.layerName(1), 'QWERTY');
   assert.deepEqual(T.legend(0x14, 3, 'nope').text, 'Q'); // unknown layout: the plain legend
   assert.equal(T.legend(0x14, 2).text, 'Q'); assert.equal(T.legend(0x04, 30).text, 'A');

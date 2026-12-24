@@ -15,6 +15,7 @@ extern "C" {
 #include "dynamic_keymap.h"
 #include "layers.h"
 }
+#include <algorithm>
 #include <fstream>
 #include <sstream>
 #include <string>
@@ -525,7 +526,7 @@ TEST_F(Keymap, PerKeyColors) {
     process_detected_host_os_user(OS_MACOS);
     uint8_t n[32] = {8, 0, 2};
     via_custom_value_command_kb(n, 32);
-    EXPECT_EQ(n[3], 3);
+    EXPECT_EQ(n[3], 4);
     EXPECT_EQ(n[4], 1);
     EXPECT_EQ(n[5], 76);
     uint8_t channel[32] = {8, 9, 2};
@@ -867,4 +868,103 @@ TEST_F(Keymap, Thumbs) {
 extern "C" bool is_keyboard_left_impl(void);
 TEST_F(Keymap, SideIsBuiltIn) {
     EXPECT_TRUE(is_keyboard_left_impl());
+}
+
+// ---- Macros made in Turtle Config
+class Macros : public Keymap {
+   public:
+    const int SIZE = dynamic_keymap_macro_get_buffer_size();
+    void write(std::string bytes) {
+        bytes.resize(SIZE, 0);
+        dynamic_keymap_macro_set_buffer(0, SIZE, (uint8_t*)bytes.data());
+    }
+    void play(int which) {
+        keyrecord_t r = {};
+        r.event.pressed = true;
+        EXPECT_FALSE(process_record_user(QK_MACRO + which, &r));
+        r.event.pressed = false;
+        EXPECT_FALSE(process_record_user(QK_MACRO + which, &r));
+    }
+    std::string played(int which, int ms = 1500) {
+        typed.clear();
+        reports.clear();
+        play(which);
+        idle_for(ms);
+        return typed;
+    }
+    static std::string code(int c) { return {1, (char)(0x80 | c >> 14), (char)(0x80 | (c >> 7 & 0x7F)), (char)(0x80 | (c & 0x7F))}; }
+    static std::string wait(int tens) { return {2, (char)(0x80 | tens >> 7), (char)(0x80 | (tens & 0x7F))}; }
+    static std::string macro(std::string name, std::string body) { return name + "\4" + body + std::string(1, 0); }
+    void TearDown() override {
+        write("");
+        host_layout = 0;
+    }
+};
+TEST_F(Macros, TypesTextOnEachComputer) {
+    std::string ascii;
+    for (char c = ' '; c < 0x7f; c++) ascii += c;
+    write(macro("All", ascii) + std::string(1, 0) + macro("A\u00F1o", "a\u00F1o \3\u00F1 \u00BF\u00A1"));
+    for (int mode = 0; mode < 3; mode++) {
+        host_layout = mode;
+        process_detected_host_os_user(mode ? OS_MACOS : OS_LINUX);
+        if (mode == 2) fix_iso();
+        EXPECT_EQ(played(0), ascii) << mode;
+        EXPECT_EQ(played(1), "");
+        EXPECT_EQ(played(2), "a\1o \2 \5\6") << mode;
+        if (mode == 2) fix_iso();
+    }
+}
+TEST_F(Macros, KeysWaitsAndEuro) {
+    write(macro("x", code(C(KC_A)) + code(QK_KB_0) + code(0x8000 | 0xF1) + code(QK_MACRO) + code(MO(FN)) + "\n\t"));
+    EXPECT_EQ(played(0), "\x7F\x7F\1"); // the two shortcuts type nothing
+    std::vector<std::pair<int, int>> keys;
+    for (auto x : reports)
+        if (x.k) keys.push_back({x.m, x.k});
+    EXPECT_EQ(keys, (std::vector<std::pair<int, int>>{{1, KC_A}, {1, KC_C}, {0x40, KC_N}, {0, KC_ENT}, {0, KC_TAB}}));
+    EXPECT_EQ(last.mods, 0);
+
+    write(macro("w", "a" + wait(200) + "b"));
+    EXPECT_EQ(played(0, 1900), "a");
+    idle_for(200);
+    EXPECT_EQ(typed, "ab");
+
+    write(macro("e", "\u20AC")); // three bytes
+    played(0);
+    EXPECT_EQ(std::count_if(reports.begin(), reports.end(), [](Sent s) { return s.k != 0; }), 1);
+}
+TEST_F(Macros, AnyKeyStopsIt) {
+    write(macro("long", std::string(100, 'x')));
+    played(0, 200);
+    tap(2, 1); // a: it is not typed
+    const std::string so_far = typed;
+    EXPECT_GT(so_far.size(), 5u);
+    EXPECT_LT(so_far.size(), 50u);
+    idle_for(500);
+    EXPECT_EQ(typed, so_far);
+    EXPECT_EQ(typing({{2, 1}}), "a");
+}
+TEST_F(Macros, WaitsForShiftAndIgnoresCapsWord) {
+    write(macro("m", "ok"));
+    typed.clear();
+    down(3, 0);
+    play(0);
+    idle_for(300);
+    EXPECT_EQ(typed, "");
+    up(3, 0);
+    idle_for(300);
+    EXPECT_EQ(typed, "ok");
+    caps_word_on();
+    EXPECT_EQ(played(0), "ok");
+}
+TEST_F(Macros, UnfinishedOrMissing) {
+    std::string bytes = macro("m", "ok");
+    bytes.resize(SIZE, 0);
+    bytes[SIZE - 1] = 1; // the app was writing
+    write(bytes);
+    EXPECT_EQ(played(0), "");
+    write(std::string(SIZE, 'x')); // no end anywhere
+    EXPECT_EQ(played(31), "");
+    write("no name");
+    EXPECT_EQ(played(0), "");
+    printf("Bytes for macros: %d\n", SIZE);
 }

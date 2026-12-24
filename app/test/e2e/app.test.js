@@ -17,14 +17,14 @@ const run = (name, args, f) => test(name, { timeout: 90000 }, async () => {
 
 run('a full session in demo mode', ['--demo'], async ({ page, errors }) => {
   await page.waitForFunction(() => /Mac/.test(document.querySelector('#status').textContent)); assert.equal(await page.title(), 'Turtle Config');
-  await page.locator('nav button').nth(3).click(); await page.selectOption('#language', 'en');
-  await page.locator('nav button').nth(0).click(); await page.click('.key[aria-label="U"]'); await page.click('[data-group="q.letters"]'); await page.click('.options >> text="Z"');
+  await page.click('nav [data-view=settings]'); await page.selectOption('#language', 'en');
+  await page.click('nav [data-view=keys]'); await page.click('.key[aria-label="U"]'); await page.click('[data-group="q.letters"]'); await page.click('.options >> text="Z"');
   await page.waitForSelector('text=Back to U'); assert.equal(await page.locator('.key.changed').count(), 1);
-  await page.locator('nav button').nth(1).click(); await page.click('text="Matrix rain"'); await page.waitForSelector('[aria-pressed="true"] >> text="Matrix rain"').catch(() => page.waitForSelector('text="Matrix rain"'));
-  await page.locator('nav button').nth(2).click(); await page.click('text="Paint all"');
-  await page.locator('nav button').nth(0).click(); await page.click('#addLayer'); await page.fill('#layerName', 'Games'); await page.keyboard.press('Enter'); await page.waitForSelector('.item.current >> text=Games');
+  await page.click('nav [data-view=light]'); await page.click('text="Matrix rain"'); await page.waitForSelector('[aria-pressed="true"] >> text="Matrix rain"').catch(() => page.waitForSelector('text="Matrix rain"'));
+  await page.click('nav [data-view=colors]'); await page.click('text="Paint all"');
+  await page.click('nav [data-view=keys]'); await page.click('#addLayer'); await page.fill('#layerName', 'Games'); await page.keyboard.press('Enter'); await page.waitForSelector('.item.current >> text=Games');
   await page.click('.current .delete'); await page.click('dialog .danger'); await page.waitForFunction(() => document.querySelectorAll('.item').length === 6);
-  await page.locator('nav button').nth(3).click(); await page.click('#restore'); await page.click('#restore'); await page.waitForFunction(() => !document.querySelector('.key.changed'));
+  await page.click('nav [data-view=settings]'); await page.click('#restore'); await page.click('#restore'); await page.waitForFunction(() => !document.querySelector('.key.changed'));
   assert.deepEqual(errors, []);
 });
 run('without a keyboard it says so, and WebHID is there', [], async ({ page }) => {

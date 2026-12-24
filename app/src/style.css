@@ -59,9 +59,25 @@ main { flex: 1; min-height: 0; display: grid; grid-template-rows: minmax(230px, 
 .item .small:hover, .item .small:focus-visible { opacity: 1; background: color-mix(in srgb, currentColor 18%, transparent); }
 .item:not(.current, :hover, :focus-within) .rename { display: none; }
 .small svg { width: 15px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
-#addLayer { border: 1px dashed color-mix(in srgb, var(--muted) 55%, transparent); background: none; border-radius: 9px; padding: 4px 13px; font-weight: 500; text-align: start; }
-#addLayer:hover:not(:disabled) { background: var(--sheet); }
-#addLayer:disabled { opacity: .5; cursor: default; }
+#macros { display: flex; flex-direction: column; gap: 4px; }
+#macros > * { flex: none; }
+#macros .list { flex: 0 1 auto; min-height: 0; overflow: auto; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+.macro { overflow: auto; padding-inline-end: 6px; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+.steps { list-style: none; margin: 14px 0 10px; padding: 0; display: grid; gap: 8px; max-width: 640px; }
+.steps li { display: flex; gap: 4px; align-items: center; }
+.steps .what { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.steps textarea { width: 100%; resize: none; font: inherit; line-height: 1.45; }
+textarea, input[type=text], input[type=number] { background: var(--well); color: var(--ink); border: 1px solid transparent; border-radius: 9px; padding: 7px 12px; }
+.steps input { width: 84px; }
+.steps .small { flex: none; width: 27px; height: 27px; padding: 0; border: 0; border-radius: 9px; background: none; color: var(--muted); display: grid; place-items: center; }
+.steps .small:hover, .steps .small:focus-visible { background: var(--well); color: var(--ink); }
+#panel .warning { color: var(--error); margin: 0; }
+.macro > .row { margin-bottom: 14px; }
+dialog:has(.options) { width: min(720px, 92vw); }
+dialog .options { max-height: 46vh; margin-top: 14px; }
+.add { border: 1px dashed color-mix(in srgb, var(--muted) 55%, transparent); background: none; border-radius: 9px; padding: 4px 13px; font-weight: 500; text-align: start; }
+.add:hover:not(:disabled) { background: var(--sheet); }
+.add:disabled { opacity: .5; cursor: default; }
 .space { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 10px; color: var(--muted); font-size: 13px; padding: 2px 4px 0; }
 .space meter { width: 100%; height: 10px; }
 meter::-webkit-meter-bar { height: 5px; border: 0; border-radius: 3px; background: color-mix(in srgb, var(--muted) 28%, transparent); }

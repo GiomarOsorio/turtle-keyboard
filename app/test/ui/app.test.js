@@ -14,7 +14,7 @@ const ui = (name, options, run) => test(name, async () => {
 });
 const until = async (page, f, arg) => page.waitForFunction(f, arg, { timeout: 8000 });
 const status = (page, text) => until(page, (t) => document.querySelector('#status').textContent === t, text);
-const view = (page, n) => page.locator('nav button').nth(n).click();
+const view = (page, n) => page.click(`nav [data-view=${['keys', 'light', 'colors', 'settings', 'macros'][n]}]`);
 const layer = (page, n) => page.locator('#layers [role=radio]').nth(n).click();
 const saved = (page, l, i) => page.evaluate(([a, b]) => window.turtle.sim.keys[a][b], [l, i]);
 const keyIs = (page, l, i, code) => until(page, ([a, b, c]) => window.turtle.sim.keys[a][b] === c, [l, i, code]);
@@ -287,7 +287,64 @@ ui('every language fits, in small and normal windows', { hash: '#demo', plugged:
   }
 });
 
+// ---- Macros
+const macros = (page) => page.evaluate(() => window.Turtle.decodeMacros(window.turtle.sim.macros, 32).filter(Boolean));
+const macrosAre = (page, expected) => until(page, (x) => window.turtle.sim.macros.at(-1) === 0 && JSON.stringify(window.Turtle.decodeMacros(window.turtle.sim.macros, 32).filter(Boolean)) === x, JSON.stringify(expected));
+ui('macros: create, write, put on a key and delete', {}, async (page) => {
+  await status(page, 'Connected to Linux'); await page.key('U').click(); await page.click('[data-group=macros]'); assert.match(await page.innerText('.options'), /There are no macros yet/);
+  await view(page, 4); assert.match(await page.innerText('#panel'), /types a text or presses several keys/); await page.locator('.key').first().click();
+  await page.click('#addMacro'); await page.keyboard.type('Sign off that is far too long'); assert.equal(await page.inputValue('#macroName'), 'Sign off that is far'); await page.fill('#macroName', 'Sign off');
+  assert.match(await page.innerText('.unused'), /No key plays this macro/);
+  await page.fill('.steps textarea', 'Año nuevo,\nÑandú'); assert.equal(await page.getAttribute('.steps textarea', 'rows'), '2');
+  await macrosAre(page, [{ name: 'Sign off', steps: [{ text: 'Año nuevo,\nÑandú' }] }]);
+  await page.click('#addKey'); await page.fill('dialog input[type=search]', 'zzzz'); await page.waitForSelector('dialog >> text=No key has that name'); await page.fill('dialog input[type=search]', '');
+  await page.check('dialog >> text=Ctrl'); await page.click('dialog .options >> text="C"'); await count(page, '.steps li', 2);
+  await page.click('#addKey'); await press(page, 'Cancel'); await page.click('.steps .options button'); await press(page, 'Cancel');
+  await page.click('.steps .options button'); await page.click('dialog [title="Copy"]');
+  await page.click('#addWait'); await page.fill('.steps input', '1.24'); await page.keyboard.press('Enter'); assert.equal(await page.inputValue('.steps input'), '1.2');
+  await page.locator('.steps .up').last().click(); await macrosAre(page, [{ name: 'Sign off', steps: [{ text: 'Año nuevo,\nÑandú' }, { wait: 1200 }, { key: 0x7E00 }] }]);
+  await page.fill('.steps input', ''); await page.keyboard.press('Enter'); assert.equal(await page.inputValue('.steps input'), '0.1');
+  await page.locator('.steps .remove').nth(1).click(); await count(page, '.steps li', 2); await page.click('#addText'); await page.keyboard.type('!');
+  await macrosAre(page, [{ name: 'Sign off', steps: [{ text: 'Año nuevo,\nÑandú' }, { key: 0x7E00 }, { text: '!' }] }]);
+  await page.click('#addMacro'); await page.fill('#macroName', ''); await count(page, '#macros .item', 2); assert.equal(await page.innerText('#macros .current'), 'Macro 2');
+  await view(page, 0); await page.key('U').click(); await page.click('[data-group=macros]'); await page.click('.options >> text="Sign off"'); await keyIs(page, 0, U, 0x7700);
+  await count(page, '.key[aria-label="Plays the macro Sign off"]', 1);
+  await view(page, 4); await page.locator('#macros [role=radio]').first().click(); assert.equal(await page.locator('.unused').count(), 0);
+  await page.locator('#macros .delete').first().click(); assert.match(await page.innerText('dialog'), /Delete the macro Sign off\?[\s\S]*stop working: 1/); await press(page, 'Cancel');
+  await page.locator('#macros .delete').first().click(); await press(page, 'Delete'); await keyIs(page, 0, U, 0); await macrosAre(page, [{ name: '', steps: [] }]);
+  await page.click('#macros .delete'); assert.doesNotMatch(await page.innerText('dialog'), /stop working/); await press(page, 'Delete'); await macrosAre(page, []); assert.match(await page.innerText('#panel'), /types a text/);
+});
+ui('macros: what cannot be typed or does not fit is not saved', {}, async (page) => {
+  await status(page, 'Connected to Linux'); await view(page, 4); await page.click('#addMacro'); await page.fill('.steps textarea', 'ok'); await macrosAre(page, [{ name: 'Macro 1', steps: [{ text: 'ok' }] }]);
+  await page.fill('.steps textarea', 'ok 😀'); assert.match(await page.innerText('.warning'), /cannot type: 😀/); await page.waitForTimeout(900); assert.equal((await macros(page))[0].steps[0].text, 'ok');
+  await page.click('#addWait'); await notice(page, /cannot type/); await page.locator('.steps .remove').last().click();
+  await page.fill('.steps textarea', 'x'.repeat(2100)); await notice(page, /do not fit/); assert.equal((await macros(page))[0].steps[0].text, 'ok');
+  await page.fill('.steps textarea', 'fine'); await macrosAre(page, [{ name: 'Macro 1', steps: [{ text: 'fine' }] }]);
+  await page.evaluate(() => { window.turtle.sim.keys[0][18] = 0x7700; window.turtle.plug(); }); await page.waitForTimeout(1200); await status(page, 'Connected to Linux');
+  await page.evaluate(() => { window.turtle.silent = true; }); await page.click('#macros .delete'); await press(page, 'Delete'); await notice(page, /did not answer/); assert.equal((await macros(page)).length, 1); // the key could not be changed
+});
+ui('macros: 32 at most, and a save that was interrupted', { init: () => { window.addEventListener('DOMContentLoaded', () => { const t = window.turtle; t.sim = new window.Turtle.DemoLink(); t.sim.mac = false; const all = Array.from({ length: 32 }, (_, i) => (i === 3 ? null : { name: `M${i}`, steps: [{ text: 'a' }] })); t.sim.macros.set(window.Turtle.encodeMacros(all)); t.sim.macros[2026] = 1; }); } }, async (page) => {
+  await notice(page, /Saving was interrupted/); await until(page, () => window.turtle.sim.macros[2026] === 0);
+  await view(page, 4); await count(page, '#macros .item', 31); await page.click('#addMacro'); await count(page, '#macros .item', 32); assert.equal(await page.isDisabled('#addMacro'), true); assert.equal(await page.inputValue('#macroName'), 'Macro 4');
+});
+ui('macros: on Windows they warn about the letters, and a name is written with an input method', { init: () => { Object.defineProperty(navigator, 'platform', { value: 'Win32' }); } }, async (page) => {
+  await status(page, 'Connected to Windows'); await view(page, 4); assert.match(await page.innerText('#panel'), /On Windows, macros cannot type/); await page.click('#addMacro');
+  await page.evaluate(() => { const b = document.querySelector('#macroName'); b.value = 'にほん'; b.dispatchEvent(new InputEvent('input', { isComposing: true })); }); assert.equal(await page.innerText('#macros .current'), 'Macro 1');
+  await page.evaluate(() => document.querySelector('#macroName').dispatchEvent(new InputEvent('input'))); assert.equal(await page.innerText('#macros .current'), 'にほん');
+});
+
 // ---- The web version ----
+ui('web: the page of the keyboard, in both languages, and the way to the app', { onWeb: true }, async (page) => {
+  await status(page, 'Connected to Linux');
+  for (const [at, title, dark] of [['/', /turtle shell/, 'dark'], ['/es/', /caparazón de tortuga/, 'light']]) {
+    await page.emulateMedia({ colorScheme: dark }); await page.goto(new URL(at, page.url()).href); assert.match(await page.innerText('h1'), title);
+    assert.equal(await page.locator('.keyboard .key').count(), 76); assert.doesNotMatch(await page.content(), /<!--/);
+    for (const width of [360, 1240]) { await page.setViewportSize({ width, height: 800 }); assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width); }
+    await page.evaluate(() => Promise.all([...document.images].map((i) => i.decode())));
+    for (const link of await page.locator('a[href^="/"]').evaluateAll((all) => all.map((a) => a.href))) assert.equal((await page.request.get(link)).status(), 200, link);
+  }
+  await page.click('.button.main'); await status(page, 'Connected to Linux');
+});
 ui('web: you choose the keyboard once, and then it is found by itself', { onWeb: true, plugged: false }, async (page) => {
   await status(page, 'No keyboard'); assert.match(await page.innerText('#panel'), /choose the Turtle in the list/); assert.equal(await page.locator('#again').count(), 0);
   await page.click('#connect'); await status(page, 'No keyboard'); // the list was closed without choosing

@@ -4,6 +4,8 @@ App de escritorio para el Turtle Keyboard, en Mac, Windows y Linux. No necesita 
 
 - **Teclas:** qué hace cada tecla sola y con Shift. Se cambia con un clic.
 - **Capas:** añádelas, cámbiales el nombre y bórralas. La app muestra en vivo el espacio que queda en el teclado.
+- **Macros:** hasta 32. Cada una escribe un texto, oprime teclas o atajos y espera. Se guardan en el teclado, así que sirven en
+  cualquier computadora. Cualquier tecla detiene la macro mientras escribe. No guardes contraseñas: quien tenga el teclado puede leerlas.
 - **Mis idiomas:** prende solo los idiomas que escribes. Sus letras salen listas para arrastrarlas a cualquier tecla.
 - **Luz:** 20 modos con vista previa, brillo, velocidad y color.
 - **Colores por tecla:** pintas sobre el dibujo del teclado.
@@ -39,7 +41,7 @@ npm run web      # arma la versión web en dist/web
 
 La versión web es la misma app, con todo lo que hace, en Chrome, Edge u Opera en una computadora. Firefox y Safari no pueden hablar
 con teclados: ahí solo queda la demostración. El navegador te pide elegir el teclado la primera vez. Después de una visita también
-abre sin internet, y se puede instalar desde la barra de direcciones. Pon `dist/web` en cualquier servidor con https. En Linux el
+abre sin internet, y se puede instalar desde la barra de direcciones. `dist/web` trae la página que describe el teclado, y la app en `program/`. Ponla en la raíz de cualquier servidor con https. En Linux el
 navegador también necesita `59-turtle.rules`.
 
 Para publicar una versión: cámbiala en `package.json` y crea en GitHub un release con una etiqueta del mismo número,
@@ -65,6 +67,6 @@ Deja los `{nombres}` como están. En `"Corto|Largo"`, lo corto va en la tecla. `
 ## Archivos
 
 `main.js` abre la ventana. `web/` tiene lo que solo necesita la versión web. `src/keyboard.js` habla con el teclado (protocolo de VIA, más el canal 0 para las capas y los colores por tecla,
-descrito en `turtle.c`).
+descrito en `turtle.c`; los bytes de una macro se describen en `keymap.c`).
 `src/data.js` tiene la posición de las teclas, sus códigos y las distribuciones de computadora, generados desde el modelo 3D, el
 firmware y XKB.

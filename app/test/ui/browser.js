@@ -34,17 +34,17 @@ function fakeHid() {
 }
 
 // The web version, built and served as in production: http, not files.
-const TYPES = { html: 'text/html', js: 'text/javascript', css: 'text/css', png: 'image/png', ttf: 'font/ttf', webmanifest: 'application/manifest+json' };
+const TYPES = { html: 'text/html', js: 'text/javascript', css: 'text/css', webp: 'image/webp', png: 'image/png', ttf: 'font/ttf', webmanifest: 'application/manifest+json' };
 let site;
 async function web() {
   if (site) return site;
-  const dir = build(fs.mkdtempSync(path.join(os.tmpdir(), 'turtle-web-')));
+  const root = build(fs.mkdtempSync(path.join(os.tmpdir(), 'turtle-web-'))), dir = path.join(root, 'program');
   const server = http.createServer((req, res) => {
     const name = path.normalize(new URL(req.url, 'http://x').pathname).replace(/\/$/, '/index.html');
-    fs.readFile(path.join(dir, name), (error, data) => { res.writeHead(error ? 404 : 200, { 'Content-Type': TYPES[name.split('.').pop()] || 'text/plain' }); res.end(data); });
+    fs.readFile(path.join(root, name), (error, data) => { res.writeHead(error ? 404 : 200, { 'Content-Type': TYPES[name.split('.').pop()] || 'text/plain' }); res.end(data); });
   });
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
-  return site = { url: `http://127.0.0.1:${server.address().port}/`, dir, close: () => { server.closeAllConnections(); server.close(); fs.rmSync(dir, { recursive: true, force: true }); } };
+  return site = { url: `http://127.0.0.1:${server.address().port}/program/`, dir, close: () => { server.closeAllConnections(); server.close(); fs.rmSync(root, { recursive: true, force: true }); } };
 }
 
 let browser;
@@ -59,7 +59,7 @@ async function open({ hash = '', init, plugged = true, hid = true, onWeb = false
   const start = onWeb ? (await web()).url : INDEX;
   const page = await context.newPage(), errors = [], requests = [];
   page.on('pageerror', (e) => errors.push(String(e))); page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
-  page.on('request', (r) => { if (!/^(file|blob|data):/.test(r.url()) && !(onWeb && r.url().startsWith(start))) requests.push(r.url()); });
+  page.on('request', (r) => { if (!/^(file|blob|data):/.test(r.url()) && !(onWeb && r.url().startsWith(new URL(start).origin))) requests.push(r.url()); });
   await page.coverage.startJSCoverage({ resetOnNavigation: false });
   await page.goto(start + hash);
   return Object.assign(page, {

@@ -2,11 +2,11 @@
 (function (root) {
   const DATA = root.DATA || require('./data.js');
   const I18n = root.I18n || require('./i18n.js');
-  const PROTOCOL = 3;
+  const PROTOCOL = 4;
 
   const VID = 0xFEED, PID = 0x7654, PAGE = 0xFF60, USAGE = 0x61, LENGTH = 32;
   const ROWS = 12, COLUMNS = 7, LEDS = 76, PER_PACKET = 9;
-  const CMD = { version: 1, put: 5, reset: 6, set: 7, get: 8, save: 9, layers: 17, block: 18 };
+  const CMD = { version: 1, put: 5, reset: 6, set: 7, get: 8, save: 9, macroCount: 12, macroSize: 13, readMacros: 14, writeMacros: 15, layers: 17, block: 18 };
   const LIGHT = { channel: 3, brightness: 1, mode: 2, speed: 3, color: 4 };
 
   // Layers live in 32 fixed places, as in layers.h of the firmware. The ones made here use 4 to 29.
@@ -132,6 +132,31 @@
 
     saveColors() { return this.request([CMD.save, 0], [1]); }
 
+    // Macros share one memory. Answers { macros: [macro or null], total, interrupted }.
+    async readMacros() {
+      const count = (await this.request([CMD.macroCount]))[1], r = await this.request([CMD.macroSize]), total = r[1] << 8 | r[2];
+      const b = this.macroBytes = new Uint8Array(total);
+      for (let o = 0; o < total; o += 28) {
+        const n = Math.min(28, total - o);
+        b.set((await this.request([CMD.readMacros, o >> 8, o & 255, n], [1, 2, 3])).slice(4, 4 + n), o);
+      }
+      return { macros: decodeMacros(b, count), total, interrupted: b[total - 1] !== 0 };
+    }
+
+    // Sends only the parts that change. The last byte is not 0 until everything is there: meanwhile the keyboard plays nothing.
+    async saveMacros(macros) {
+      const old = this.macroBytes, b = new Uint8Array(old.length), bytes = encodeMacros(macros), end = b.length - 1;
+      if (bytes.length > b.length) throw new KeyboardError(I18n.t('r.full'));
+      b.set(bytes);
+      const write = async (o, part) => { await this.request([CMD.writeMacros, o >> 8, o & 255, part.length, ...part], [1, 2, 3]); old.set(part, o); };
+      await write(end, [1]);
+      for (let o = 0; o < end; o += 28) {
+        const part = b.slice(o, Math.min(o + 28, end));
+        if (part.some((x, i) => x !== old[o + i])) await write(o, part);
+      }
+      await write(end, [0]);
+    }
+
     close() { return this.link.close(); }
   }
 
@@ -145,6 +170,53 @@
     send(b) { return this.device.sendReport(0, b); }
     async close() { this.device.removeEventListener('inputreport', this.listen); try { await this.device.close(); } catch (_) { /* already gone */ } }
   }
+
+  // ---- Macros ----
+  // A macro is { name, steps }, and each step is { text }, { key: code } or { wait: milliseconds }.
+  // The bytes are explained in keymap.c of the firmware.
+  const MACRO = 0x7700, END = 0, KEY = 1, WAIT = 2, UPPER = 3, NAME = 4;
+  const LETTERS = new Set(DATA.codes.filter((c) => c[0] >= 0x8000).map((c) => c[0] & 0x7FFF).filter((u) => u < 0x300 || u > 0x36F)); // without the loose accents
+  const utf8 = (text) => [...new TextEncoder().encode(text)];
+  const sevenBits = (number, bytes) => Array.from({ length: bytes }, (_, i) => 0x80 | number >> 7 * (bytes - 1 - i) & 0x7F);
+  // The bytes of one letter, or null if the keyboard cannot type it.
+  function letterBytes(c) {
+    if (/^[\n\t -~]$/.test(c) || LETTERS.has(c.codePointAt(0))) return utf8(c);
+    const lower = c.toLowerCase();
+    return lower !== c && LETTERS.has(lower.codePointAt(0)) ? [UPPER, ...utf8(lower)] : null;
+  }
+  const lettersOf = (text) => [...text.replace(/\r\n?/g, '\n').normalize('NFC')];
+  const cannotType = (text) => [...new Set(lettersOf(text).filter((c) => !letterBytes(c)))];
+  const stepBytes = (s) => (s.key !== undefined ? [KEY, ...sevenBits(s.key, 3)] : s.wait !== undefined ? [WAIT, ...sevenBits(Math.round(s.wait / 10), 2)] : lettersOf(s.text).flatMap(letterBytes));
+  function encodeMacros(macros) {
+    const bad = cannotType(macros.flatMap((m) => (m ? m.steps.map((s) => s.text || '') : [])).join(''));
+    if (bad.length) throw new KeyboardError(I18n.t('r.cannot', { list: bad.join(' ') }));
+    return macros.flatMap((m) => [...(m ? [...utf8(cutName(m.name)), NAME, ...m.steps.flatMap(stepBytes)] : []), END]);
+  }
+  function decodeMacros(b, count) {
+    const out = []; let i = 0;
+    const number = (n) => { let x = 0; while (n--) x = x << 7 | b[i++] & 0x7F; return x; };
+    const read = (from) => new TextDecoder().decode(b.slice(from, i));
+    while (out.length < count) {
+      const start = i;
+      while (i < b.length && b[i] > NAME) i++;
+      if (b[i] !== NAME) { while (i < b.length && b[i] !== END) i++; i++; out.push(null); continue; }
+      const macro = { name: read(start), steps: [] }; i++;
+      const text = (x) => { const last = macro.steps.at(-1); if (last && last.text !== undefined) last.text += x; else macro.steps.push({ text: x }); };
+      while (i < b.length && b[i] !== END) {
+        const what = b[i];
+        if (what === KEY) { i++; macro.steps.push({ key: number(3) }); } else if (what === WAIT) { i++; macro.steps.push({ wait: number(2) * 10 }); } else {
+          if (what === UPPER) i++;
+          const from = i++;
+          while (i < b.length && (b[i] & 0xC0) === 0x80) i++; // the rest of the letter
+          text(what === UPPER ? read(from).toUpperCase() : read(from));
+        }
+      }
+      i++; out.push(macro);
+    }
+    return out;
+  }
+  // What a macro can press: plain keys, combinations and the shortcuts that change with the computer.
+  const fitsMacro = (code) => (code > 3 && code < 0x2000) || (code >= 0x7E00 && code <= 0x7E09) || code === 0x7E11;
 
   const isTurtle = (d) => d.vendorId === VID && d.productId === PID && d.collections.some((c) => c.usagePage === PAGE && c.usage === USAGE);
 
@@ -169,6 +241,7 @@
       this.colors = Array.from({ length: LEDS }, () => [0x18, 0xC0, 0x58]);
       this.mac = true;
       this.saves = 0;
+      this.macros = new Uint8Array(2027); // the size of the real one
     }
     async send(p) {
       const d = p.slice(), place = () => [(d[1] << 8 | d[2]) / 2, d[3] / 2];
@@ -179,6 +252,10 @@
       else if (d[0] === CMD.block) { const [o, n] = place(); for (let i = 0; i < n; i++) { d[4 + i * 2] = plain(o + i) >> 8; d[5 + i * 2] = plain(o + i) & 255; } }
       else if (d[0] === CMD.put) { if (this.keys[d[1]]) this.keys[d[1]][d[2] * COLUMNS + d[3]] = d[4] << 8 | d[5]; else refuse(1); }
       else if (d[0] === CMD.save) this.saves++;
+      else if (d[0] === CMD.macroCount) d[1] = 32;
+      else if (d[0] === CMD.macroSize) { d[1] = this.macros.length >> 8; d[2] = this.macros.length & 255; }
+      else if (d[0] === CMD.readMacros) d.set(this.macros.slice(d[1] << 8 | d[2], (d[1] << 8 | d[2]) + d[3]), 4);
+      else if (d[0] === CMD.writeMacros) this.macros.set(d.slice(4, 4 + d[3]), d[1] << 8 | d[2]);
       else if (d[1] === 3 && d[0] === CMD.set) this.light[d[2]] = [d[3], d[4]];
       else if (d[1] === 3 && d[0] === CMD.get) d.set(this.light[d[2]], 3);
       else if (d[1] === 0 && d[2] === 2 && d[0] === CMD.get) {
@@ -230,7 +307,17 @@
     return { code, text, shift: null, name: I18n.t(textKey, { layer }), group: 'q.layers', gone: textKey === 'y.gone' };
   }
 
+  let macros = [];
+  const useMacros = (list) => { macros = list; };
+  const macroName = (i) => macros[i].name || I18n.t('r.default', { n: i + 1 });
+  const macroCodes = () => macros.flatMap((m, i) => (m ? [MACRO + i] : []));
+  function describeMacro(code) {
+    const i = code - MACRO, gone = !macros[i];
+    return { code, text: gone ? '?' : macroName(i), shift: null, name: gone ? I18n.t('r.gone') : I18n.t('r.name', { macro: macroName(i) }), group: 'macros', gone };
+  }
+
   function describe(code) {
+    if (code >= MACRO && code <= MACRO + 0x7F) return describeMacro(code);
     const c = table.get(code);
     if (c) {
       const [, fixed, shift, textKey, group, decor] = c;
@@ -262,7 +349,7 @@
     return { ...d, shift: override[code] !== undefined ? describe(override[code]).text : d.shift };
   }
 
-  const api = { Keyboard, DemoLink, KeyboardError, search, choose, isTurtle, describe, legend, layerName, layerCodes, useLayers, opens, isMine, cutName, factoryPlaces, ANY, UNIVERSAL, FN, PLACES, FREE, ROWS, COLUMNS, LEDS };
+  const api = { Keyboard, DemoLink, KeyboardError, search, choose, isTurtle, describe, legend, layerName, layerCodes, useLayers, useMacros, macroName, macroCodes, encodeMacros, decodeMacros, cannotType, fitsMacro, MACRO, opens, isMine, cutName, factoryPlaces, ANY, UNIVERSAL, FN, PLACES, FREE, ROWS, COLUMNS, LEDS };
   root.Turtle = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof window !== 'undefined' ? Object.assign(window, { DATA: typeof DATA !== 'undefined' ? DATA : undefined }) : globalThis);

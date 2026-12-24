@@ -25,6 +25,9 @@
 // 32 layers is the most QMK can have.
 #define DYNAMIC_KEYMAP_LAYER_COUNT 32
 
+// Macros share what is left of the memory, about 2 kB.
+#define DYNAMIC_KEYMAP_MACRO_COUNT 32
+
 // Memory for everything that is saved: 8 kB, with 32 kB of flash so that it wears out slowly. They go at the end of the
 // first 2 MB, which every board has: YD-RP2040-Lite (2 MB) and YD-RP2040 (4, 8 or 16 MB). The same file works on all.
 #define WEAR_LEVELING_LOGICAL_SIZE 8192

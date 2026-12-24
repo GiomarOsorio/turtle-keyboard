@@ -14,6 +14,7 @@
 #include QMK_KEYBOARD_H
 #include "layers.h"
 #include "letters.h"
+#include "dynamic_keymap.h"
 
 enum custom_keys {
     MW_COPY = QK_KB_0,    // Copy (same order as in turtle-via.json)
@@ -229,35 +230,37 @@ static void type_step(uint8_t p) {
     tap_code16(code);
 }
 
+static void send_letter(uint16_t unicode, bool upper) {
+    letter_t l;
+    if (unicode == 0x0301) { // the acute accent is the only one missing from the table
+        tap_code16(IS_MAC ? A(KC_E) : ALGR(KC_QUOT));
+    } else if (find_letter(unicode, &l)) {
+        const uint8_t *steps = IS_MAC ? (upper ? l.mac_upper : l.mac_lower) : (upper ? l.linux_upper : l.linux_lower);
+        type_step(steps[0]);
+        type_step(steps[1]);
+    }
+}
+
 // Types a letter. Releases Shift first, because on Mac it changes the dead key.
 static void type_letter(uint16_t unicode) {
     const uint8_t mods  = get_mods();
     const uint8_t all = mods | get_weak_mods() | get_oneshot_mods();
     const bool    shift = all & MOD_MASK_SHIFT;
-    letter_t       l;
 
     if (all & ~MOD_MASK_SHIFT) { // Shortcuts such as Ctrl + ñ: nothing to type.
         return;
     }
     if (unicode == 0x0301 && shift) unicode = 0x0308; // ´ with Shift gives ¨
-    const bool accent = unicode == 0x0301;            // the acute accent is the only one missing from the table
-    if (!accent && !find_letter(unicode, &l)) return;
 
     clear_oneshot_mods();
     clear_weak_mods();
     unregister_mods(mods);
-    if (accent) {
-        tap_code16(IS_MAC ? A(KC_E) : ALGR(KC_QUOT));
-    } else {
-        const bool     upper = shift || (is_caps_word_on() && !is_accent(unicode));
-        const uint8_t *steps     = IS_MAC ? (upper ? l.mac_upper : l.mac_lower) : (upper ? l.linux_upper : l.linux_lower);
-        type_step(steps[0]);
-        type_step(steps[1]);
-    }
+    send_letter(unicode, shift || (is_caps_word_on() && !is_accent(unicode)));
     register_mods(mods);
 }
 
-bool process_record_user(uint16_t keycode, keyrecord_t *record) {
+// The keys of this keyboard. Answers false if it was one of them.
+static bool own_key(uint16_t keycode, keyrecord_t *record) {
     if (keycode >= LETTER(0)) {
         if (record->event.pressed) {
             type_letter(keycode & 0x7FFF);
@@ -308,6 +311,118 @@ bool process_record_user(uint16_t keycode, keyrecord_t *record) {
             return false;
     }
     return true;
+}
+
+// ---- Macros ----
+// They live in the macro memory of VIA, one after another, and each one ends with a 0. Inside:
+//   its name (UTF-8), MACRO_NAME, and what it types: text (UTF-8, as in letters.h) mixed with
+//   MACRO_KEY + 3 bytes: taps a key, with its code in groups of 7 bits, each with the high bit on
+//   MACRO_WAIT + 2 bytes: waits, in units of 10 ms, written the same way
+//   MACRO_UPPER: the next letter, which is not one of A to Z, goes in upper case
+// QMK can also play them, but it only knows ASCII and the keyboard stops until it ends.
+// While Turtle Config writes, the last byte of the memory is not 0, and nothing is played.
+enum macro_bytes { MACRO_END, MACRO_KEY, MACRO_WAIT, MACRO_UPPER, MACRO_NAME };
+#define MACRO_PACE 10 // ms from one letter to the next
+
+static bool     macro_playing = false;
+static uint16_t macro_at;   // next byte
+static uint32_t macro_time; // of the next step
+
+static uint8_t macro_byte(void) {
+    uint8_t byte = MACRO_END;
+    if (macro_at < dynamic_keymap_macro_get_buffer_size()) dynamic_keymap_macro_get_buffer(macro_at++, 1, &byte);
+    return byte;
+}
+
+static bool macros_complete(void) {
+    uint8_t last;
+    dynamic_keymap_macro_get_buffer(dynamic_keymap_macro_get_buffer_size() - 1, 1, &last);
+    return last == 0;
+}
+
+static uint16_t macro_number(uint8_t bytes) {
+    uint16_t number = 0;
+    while (bytes--) number = number << 7 | (macro_byte() & 0x7F);
+    return number;
+}
+
+static uint16_t macro_letter(uint8_t first) {
+    uint16_t unicode = first & (first < 0xE0 ? 0x1F : 0x0F);
+    for (uint8_t i = first < 0xE0 ? 1 : 2; i; i--) unicode = unicode << 6 | (macro_byte() & 0x3F);
+    return unicode;
+}
+
+static void macro_key(uint16_t keycode) {
+    keyrecord_t record = {.event.pressed = true};
+    if (own_key(keycode, &record)) {
+        if (keycode <= QK_MODS_MAX) tap_code16(keycode);
+    } else {
+        record.event.pressed = false;
+        own_key(keycode, &record);
+    }
+}
+
+static void macro_start(uint8_t which) {
+    uint8_t byte;
+    macro_at = 0;
+    while (which && macro_at < dynamic_keymap_macro_get_buffer_size()) {
+        if (macro_byte() == MACRO_END) which--;
+    }
+    do {
+        byte = macro_byte();
+    } while (byte != MACRO_NAME && byte != MACRO_END);
+    macro_playing = byte == MACRO_NAME;
+    macro_time    = timer_read32();
+    clear_oneshot_mods();
+    caps_word_off();
+}
+
+static void macro_step(void) {
+    const uint8_t byte = macros_complete() ? macro_byte() : MACRO_END;
+    uint32_t      wait = MACRO_PACE;
+    switch (byte) {
+        case MACRO_END:
+            macro_playing = false;
+            break;
+        case MACRO_KEY:
+            macro_key(macro_number(3));
+            break;
+        case MACRO_WAIT:
+            wait = macro_number(2) * 10UL;
+            break;
+        case MACRO_UPPER:
+            send_letter(macro_letter(macro_byte()), true);
+            break;
+        case '`':
+            type_step(KC_GRV);
+            break;
+        case '~':
+            type_step(KC_GRV | 0x40);
+            break;
+        case 0x80 ... 0xFF:
+            send_letter(macro_letter(byte), false);
+            break;
+        default:
+            send_char(byte);
+    }
+    macro_time = timer_read32() + wait;
+}
+
+// One step at a time, so that the keyboard keeps working. It waits for Shift, Ctrl and the like to be released.
+void housekeeping_task_user(void) {
+    if (macro_playing && !get_mods() && timer_expired32(timer_read32(), macro_time)) macro_step();
+}
+
+bool process_record_user(uint16_t keycode, keyrecord_t *record) {
+    if (macro_playing && record->event.pressed) { // any key stops it, and does nothing else
+        macro_playing = false;
+        return false;
+    }
+    if (keycode >= QK_MACRO && keycode < QK_MACRO + DYNAMIC_KEYMAP_MACRO_COUNT) {
+        if (record->event.pressed) macro_start(keycode - QK_MACRO);
+        return false;
+    }
+    return own_key(keycode, record);
 }
 
 // Caps Word (both little-finger Shifts at once).

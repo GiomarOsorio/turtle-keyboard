@@ -116,4 +116,6 @@ Usa [Turtle Config](../app/README.es.md). También sirve VIA:
 2. Settings > prende "Show Design tab". En Design carga `turtle-via.json`.
 3. Autoriza el teclado. Las teclas están en Configure > Keymap y la luz en Configure > Lights.
 
+Macros: hazlas en Turtle Config, no en VIA. Usan la misma memoria pero escritas de otra forma, para poder escribir ñ y tildes.
+
 Los cambios quedan guardados en la mitad que tiene el USB: usa siempre la misma.

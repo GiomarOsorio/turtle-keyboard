@@ -1,5 +1,5 @@
 (() => {
-  const { Keyboard, DemoLink, search, describe, layerName, layerCodes, useLayers, opens, isMine, cutName, factoryPlaces, ANY, UNIVERSAL, FN, PLACES, FREE, COLUMNS } = window.Turtle;
+  const { Keyboard, DemoLink, search, describe, layerName, layerCodes, useLayers, useMacros, macroName, macroCodes, encodeMacros, cannotType, fitsMacro, MACRO, opens, isMine, cutName, factoryPlaces, ANY, UNIVERSAL, FN, PLACES, FREE, COLUMNS } = window.Turtle;
   const { t: tx } = window.I18n;
   const EMPTY = Array(84).fill(1);
   const factoryKeys = (place) => DATA.factory[place] || EMPTY; // a new layer starts with every key like the one below
@@ -12,7 +12,7 @@
   const e = {
     view: 'keys', layer: 0, selected: null, group: 'q.letters', query: '', mods: 0,
     kb: null, demo: false, phase: 'searching', error: '', mac: null,
-    keys: structuredClone(DATA.factory), places: factoryPlaces, names: {}, space: null, light: null, colors: null,
+    keys: structuredClone(DATA.factory), places: factoryPlaces, names: {}, space: null, macros: [], macro: null, macroSpace: 0, light: null, colors: null,
     pcLayout: 'us', langs: [], choosing: false, dragged: 0, brush: '#18c058', undo: [], touches: [],
   };
   const BRUSHES = ['#ff2a1f', '#ff8a00', '#ffe600', '#18c058', '#00d5ff', '#1f5bff', '#a020ff', '#ff3fa4', '#ffffff', '#000000'];
@@ -135,7 +135,7 @@
   function onPress(t) {
     if (e.view === 'colors') return paint(t);
     if (e.view === 'light') return touch(t, (performance.now() - t0) / 1000);
-    if (e.view === 'settings') return;
+    if (e.view !== 'keys') return;
     e.selected = t;
     const d = describe(e.keys[e.layer][keyIndex(t)]);
     if (d.group) { e.group = d.group; e.query = ''; }
@@ -205,14 +205,114 @@
     const bar = $('#layers'), old = $('.list', bar), top = old ? old.scrollTop : 0;
     bar.hidden = e.view !== 'keys' || e.phase !== 'ready';
     if (bar.hidden) return bar.replaceChildren();
-    const small = (cls, path, text, action) => h('button', { type: 'button', class: 'small ' + cls, title: text, 'aria-label': text, onclick: action }, h('svg:svg', { viewBox: '0 0 16 16', 'aria-hidden': 'true' }, h('svg:path', { d: path })));
     const item = (p) => h('div', { class: 'item' + (p === e.layer ? ' current' : '') },
       h('button', { type: 'button', role: 'radio', 'aria-checked': String(p === e.layer), title: layerName(p), onclick: () => { e.layer = p; e.mods = 0; drawAll(); } }, layerName(p)),
       isMine(p) ? small('rename', 'M3 13l.6-2.900L10.500 3.200l2.300 2.300-6.900 6.900z', tx('y.renameOf', { layer: layerName(p) }), () => renameLayer(p)) : null,
-      p !== 0 && p !== FN ? small('delete', 'M4.500 4.500l7 7M11.500 4.500l-7 7', tx('y.deleteOf', { layer: layerName(p) }), () => deleteLayer(p)) : null);
+      p !== 0 && p !== FN ? small('delete', CROSS, tx('y.deleteOf', { layer: layerName(p) }), () => deleteLayer(p)) : null);
     const list = h('div', { class: 'list', role: 'radiogroup', 'aria-label': tx('q.layers') }, e.places.map(item)), full = isFull();
-    bar.replaceChildren(list, h('button', { type: 'button', id: 'addLayer', disabled: full, title: full ? tx('y.full') : false, onclick: addLayer }, '+ ' + tx('y.add')), spaceMeter());
+    bar.replaceChildren(list, h('button', { type: 'button', id: 'addLayer', class: 'add', disabled: full, title: full ? tx('y.full') : false, onclick: addLayer }, '+ ' + tx('y.add')), spaceMeter());
     list.scrollTop = top; $('.current', list).scrollIntoView({ block: 'nearest' });
+  }
+
+  // ---------------------------------------------------------------- macros
+  const usesOf = (i) => e.places.reduce((n, p) => n + e.keys[p].filter((c) => c === MACRO + i).length, 0);
+  const small = (cls, path, text, action) => h('button', { type: 'button', class: 'small ' + cls, title: text, 'aria-label': text, onclick: action }, h('svg:svg', { viewBox: '0 0 16 16', 'aria-hidden': 'true' }, h('svg:path', { d: path })));
+  const CROSS = 'M4.500 4.500l7 7M11.500 4.500l-7 7';
+  async function readMacros() {
+    const { macros, total, interrupted } = await e.kb.readMacros();
+    setMacros(macros); e.macroSpace = total;
+    if (interrupted) { await e.kb.saveMacros(macros); notify(tx('r.broken'), true); } // what is shown is what it plays
+  }
+  function setMacros(macros) {
+    e.macros = macros; useMacros(macros);
+    if (!macros[e.macro]) e.macro = macros.findIndex(Boolean);
+  }
+  let macrosTimer, savingMacros = Promise.resolve();
+  function saveMacros(wait = 0) {
+    clearTimeout(macrosTimer);
+    return new Promise((done) => {
+      macrosTimer = setTimeout(() => {
+        const kb = e.kb, macros = structuredClone(e.macros);
+        done(savingMacros = savingMacros.then(() => attempt(() => kb.saveMacros(macros))));
+      }, wait);
+    });
+  }
+  function addMacro() {
+    const i = e.macros.findIndex((m) => !m);
+    e.macros[i] = { name: tx('r.default', { n: i + 1 }), steps: [{ text: '' }] }; e.macro = i;
+    drawPanel(); saveMacros();
+    $('#macroName').select();
+  }
+  async function deleteMacro(i) {
+    const macro = macroName(i), n = usesOf(i);
+    if (await ask(tx('r.deleteTitle', { macro }), [h('p', {}, tx('r.deleteText')), n ? h('p', {}, tx('r.uses', { n })) : null], tx('y.delete'), 'danger') !== 'ok') return;
+    // The keys first: another macro may take this place.
+    if (!await attempt(() => setKeys(Object.fromEntries(e.places.map((p) => [p, e.keys[p].map((c) => (c === MACRO + i ? 0 : c))]))))) return;
+    e.macros[i] = null; setMacros(e.macros);
+    drawPanel(); await saveMacros();
+  }
+  // A window with everything a macro can press.
+  async function chooseKey() {
+    let mods = 0, chosen = null;
+    const all = DATA.codes.map((c) => describe(c[0])).filter((c) => fitsMacro(c.code) && c.group !== 'q.mouse'), keys = h('div', { class: 'options' });
+    const box = h('input', { type: 'search', placeholder: tx('k.search'), 'aria-label': tx('k.search'), autofocus: true, oninput: () => options() });
+    const options = () => {
+      const found = all.filter((c) => (!mods || (c.code < 0xE0)) && matches(c, box.value.trim()));
+      keys.replaceChildren(...[...new Set(found.map((c) => c.group))].flatMap((g) => [h('h3', {}, tx(g)), ...found.filter((c) => c.group === g).map((c) => h('button', { type: 'button', title: c.name, 'aria-label': c.name,
+        onclick: (ev) => { chosen = c.code | mods << 8; ev.target.closest('dialog').close(); } }, c.text))]));
+      if (!found.length) keys.append(h('p', {}, tx('k.noResults')));
+    };
+    options();
+    await ask(tx('r.key'), [h('div', { class: 'row head' }, box, modBoxes(() => mods, (m) => { mods = m; options(); })), keys]);
+    return chosen;
+  }
+  function macroStep(macro, step, i) {
+    const changed = (wait) => { drawMacroInfo(); saveMacros(wait); };
+    let what;
+    if (step.text !== undefined) {
+      const warning = h('p', { class: 'warning', role: 'alert' });
+      const check = () => { const bad = cannotType(step.text); warning.hidden = !bad.length; warning.textContent = tx('r.cannot', { list: bad.join(' ') }); return !bad.length; };
+      const grow = () => Math.min(6, step.text.split('\n').length);
+      const box = h('textarea', { rows: grow(), spellcheck: 'false', 'aria-label': tx('r.text'), placeholder: tx('r.placeholder'),
+        oninput: () => { step.text = box.value; box.rows = grow(); if (check()) changed(700); else clearTimeout(macrosTimer); } }, step.text);
+      check(); what = h('div', { class: 'what' }, box, warning);
+    } else if (step.key !== undefined) {
+      const d = describe(step.key);
+      what = h('div', { class: 'what options' }, h('button', { type: 'button', title: d.name, 'aria-label': d.name, onclick: async () => { const code = await chooseKey(); if (code) { step.key = code; drawPanel(true); changed(); } } }, d.text));
+    } else {
+      what = h('label', { class: 'what' }, tx('r.wait'), h('input', { type: 'number', min: 0.1, max: 60, step: 0.1, value: step.wait / 1000,
+        onchange: (ev) => { step.wait = Math.round(Math.min(60, Math.max(0.1, +ev.target.value || 0)) * 10) * 100; ev.target.value = step.wait / 1000; changed(); } }), tx('r.seconds'));
+    }
+    const redraw = () => { drawPanel(true); changed(); };
+    return h('li', {}, what,
+      i ? small('up', 'M8 13V3.500M4 7.500l4-4 4 4', tx('r.up'), () => { macro.steps.splice(i - 1, 0, ...macro.steps.splice(i, 1)); redraw(); }) : null,
+      small('remove', CROSS, tx('r.remove'), () => { macro.steps.splice(i, 1); redraw(); }));
+  }
+  const macroMeter = () => {
+    let used; try { used = encodeMacros(e.macros).length - e.macros.length; } catch (_) { return null; } // a letter that cannot be typed: it is said next to it
+    const total = e.macroSpace - e.macros.length;
+    return h('div', { class: 'space' }, h('meter', { min: 0, max: total, value: used, 'aria-label': tx('y.space') }), h('span', {}, tx('y.kb', { used: (used / 1024).toFixed(1), total: (total / 1024).toFixed(1) })));
+  };
+  // The list, without touching the box where someone is typing.
+  function drawMacroInfo() {
+    $('#macros').replaceChildren(
+      h('div', { class: 'list', role: 'radiogroup', 'aria-label': tx('macros') }, macroCodes().map((c) => c - MACRO).map((i) => h('div', { class: 'item' + (i === e.macro ? ' current' : '') },
+        h('button', { type: 'button', role: 'radio', 'aria-checked': String(i === e.macro), onclick: () => { e.macro = i; drawPanel(); } }, macroName(i)),
+        small('delete', CROSS, tx('r.deleteOf', { macro: macroName(i) }), () => deleteMacro(i))))),
+      h('button', { type: 'button', id: 'addMacro', class: 'add', disabled: e.macros.every(Boolean), onclick: addMacro }, '+ ' + tx('r.add')), macroMeter() || '');
+  }
+  function macrosPanel(p) {
+    const macro = e.macros[e.macro], add = (step) => { macro.steps.push(step); drawPanel(true); $('.steps li:last-child :is(textarea, input)')?.focus(); saveMacros(); };
+    p.append(h('div', { class: 'columns' }, h('div', { id: 'macros' }), h('div', { class: 'macro' }, macro ? [
+      h('label', { class: 'filter' }, tx('y.name'), h('input', { type: 'text', id: 'macroName', autocomplete: 'off', value: macro.name,
+        oninput: (ev) => { if (ev.isComposing) return; const n = ev.target.value; if (cutName(n) !== n.trim()) ev.target.value = cutName(n); macro.name = cutName(ev.target.value); drawMacroInfo(); saveMacros(700); } })),
+      h('ol', { class: 'steps' }, macro.steps.map((s, i) => macroStep(macro, s, i))),
+      h('div', { class: 'row' }, button('+ ' + tx('r.text'), () => add({ text: '' }), '', { id: 'addText' }),
+        button('+ ' + tx('r.key'), async () => { const key = await chooseKey(); if (key) add({ key }); }, '', { id: 'addKey' }), button('+ ' + tx('r.wait'), () => add({ wait: 500 }), '', { id: 'addWait' })),
+      usesOf(e.macro) ? null : h('p', { class: 'unused' }, tx('r.unused'))]
+      : [h('h2', {}, tx('macros')), h('p', {}, tx('r.what'))],
+      h('p', {}, tx('r.note')), ON_WINDOWS ? h('p', {}, tx('r.windows')) : null)));
+    drawMacroInfo();
   }
 
   // ---------------------------------------------------------------- keys
@@ -263,6 +363,10 @@
     ].filter(Boolean);
   }
   const isLetter = (d) => d.text.length === 1 && d.text.toLowerCase() !== d.text.toUpperCase();
+  const plain = (x) => x.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const matches = (c, q) => c.text === q || c.shift === q || plain(c.name + ' ' + c.text).includes(plain(q));
+  const modBoxes = (get, set) => h('div', { class: 'mods' }, tx('k.combine'), [[1, 'Ctrl'], [2, 'Shift'], [4, 'Alt'], [8, 'Cmd']].map(([b, n]) =>
+    h('label', {}, h('input', { type: 'checkbox', checked: Boolean(get() & b), onchange: (ev) => set(ev.target.checked ? get() | b : get() & ~b) }), n)));
   function keysPanel(p) {
     const t = e.selected;
     if (!t) {
@@ -278,21 +382,19 @@
     const keys = h('div', { class: 'options' }), groups = h('div', { class: 'groups' });
     // On the Universal layer the computer decides: the letters the Turtle types by itself do not work there.
     const usable = (c) => e.layer !== UNIVERSAL || (c.code < 0x8000 && !(c.group === 'q.letters' && c.code > 0xFF));
-    const names = ['q.letters', 'q.mine', 'q.symbols', 'q.editing', 'q.mods', 'q.shortcuts', 'q.layers', 'F1 – F12', 'q.sound', 'light', 'q.mouse', 'q.switching', 'q.keyboard'].filter((g) => g !== 'q.mine' || e.layer !== UNIVERSAL);
-    const plain = (x) => x.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    const names = ['q.letters', 'q.mine', 'q.symbols', 'q.editing', 'q.mods', 'q.shortcuts', 'macros', 'q.layers', 'F1 – F12', 'q.sound', 'light', 'q.mouse', 'q.switching', 'q.keyboard'].filter((g) => g !== 'q.mine' || e.layer !== UNIVERSAL);
     function options() {
       groups.replaceChildren(...names.map((g) => h('button', { type: 'button', 'data-group': g, 'aria-pressed': String(!e.query && g === e.group), onclick: () => { e.group = g; e.query = searchBox.value = ''; options(); } }, tx(g))));
       const q = e.query.trim();
       if (!q && e.group === 'q.mine' && !e.mods) return keys.replaceChildren(...myLetters(code));
-      let shown = [...DATA.codes.map((c) => c[0]), ...layerCodes()].map((c) => legend(c, e.layer)).filter(usable);
-      if (q) shown = shown.filter((c) => c.text === q || c.shift === q || plain(c.name + ' ' + c.text).includes(plain(q)));
+      let shown = [...DATA.codes.map((c) => c[0]), ...macroCodes(), ...layerCodes()].map((c) => legend(c, e.layer)).filter(usable);
+      if (q) shown = shown.filter((c) => matches(c, q));
       else shown = shown.filter((c) => c.group === e.group);
       if (e.mods) shown = shown.filter((c) => c.code > 3 && c.code < 0xE0);
       keys.replaceChildren(...shown.map((c) => { const combo = e.mods ? c.code | e.mods << 8 : c.code; return chip(c, combo, combo === code, !e.mods); }));
-      if (!shown.length) keys.append(h('p', {}, tx(e.mods ? 'k.noCombine' : 'k.noResults')));
+      if (!shown.length) keys.append(h('p', {}, tx(e.mods ? 'k.noCombine' : !q && e.group === 'macros' ? 'r.none' : 'k.noResults')));
     }
-    const mods = h('div', { class: 'mods' }, tx('k.combine'), [[1, 'Ctrl'], [2, 'Shift'], [4, 'Alt'], [8, 'Cmd']].map(([b, n]) =>
-      h('label', {}, h('input', { type: 'checkbox', checked: Boolean(e.mods & b), onchange: (ev) => { e.mods = ev.target.checked ? e.mods | b : e.mods & ~b; options(); } }), n)));
+    const mods = modBoxes(() => e.mods, (m) => { e.mods = m; options(); });
     p.append(h('div', { class: 'columns' },
       h('div', { style: 'overflow:auto' },
         h('h2', {}, code === 1 ? tx('k.same') : l.name),
@@ -366,16 +468,18 @@
 
   // ---------------------------------------------------------------- settings
   function exportBackup() {
-    const backup = { app: 'turtle-config', version: 4, layers: e.places.map((place) => ({ place, name: e.names[place] || '', keys: e.keys[place] })), light: e.light, colors: e.colors };
+    const backup = { app: 'turtle-config', version: 5, macros: e.macros, layers: e.places.map((place) => ({ place, name: e.names[place] || '', keys: e.keys[place] })), light: e.light, colors: e.colors };
     const a = h('a', { href: URL.createObjectURL(new Blob([JSON.stringify(backup)], { type: 'application/json' })), download: 'turtle-backup.json' });
     a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
   }
+  const validStep = (s) => s && (typeof s.text === 'string' ? !cannotType(s.text).length : s.key !== undefined ? Number.isInteger(s.key) && fitsMacro(s.key) : Number.isInteger(s.wait) && s.wait >= 0 && s.wait <= 60000);
   function checkBackup(c) {
     const byte = (n) => Number.isInteger(n) && n >= 0 && n <= 255;
     const codes = (x) => Array.isArray(x) && x.length === 84 && x.every((n) => Number.isInteger(n) && n >= 0 && n <= 0xFFFF);
-    const ok = c && c.app === 'turtle-config' && c.version === 4 && Array.isArray(c.layers) && c.layers.every((l) => l && Number.isInteger(l.place) && l.place >= 0 && l.place < PLACES && typeof l.name === 'string' && codes(l.keys))
+    const ok = c && c.app === 'turtle-config' && [4, 5].includes(c.version) && Array.isArray(c.layers) && c.layers.every((l) => l && Number.isInteger(l.place) && l.place >= 0 && l.place < PLACES && typeof l.name === 'string' && codes(l.keys))
       && new Set(c.layers.map((l) => l.place)).size === c.layers.length && [0, FN].every((p) => c.layers.some((l) => l.place === p))
-      && Array.isArray(c.colors) && c.colors.length === 76 && c.colors.every((x) => Array.isArray(x) && x.length === 3 && x.every(byte)) && c.light && ['mode', 'brightness', 'speed', 'hue', 'saturation'].every((k) => byte(c.light[k]));
+      && Array.isArray(c.colors) && c.colors.length === 76 && c.colors.every((x) => Array.isArray(x) && x.length === 3 && x.every(byte)) && c.light && ['mode', 'brightness', 'speed', 'hue', 'saturation'].every((k) => byte(c.light[k]))
+      && (c.version === 4 || (Array.isArray(c.macros) && c.macros.length === e.macros.length && c.macros.every((m) => m === null || (m && typeof m.name === 'string' && Array.isArray(m.steps) && m.steps.every(validStep)))));
     if (!ok) throw new Error(tx('x.backup'));
   }
   // next: { place: codes }. Sends only the keys that change.
@@ -396,6 +500,7 @@
     await attempt(async () => {
       let c; try { c = JSON.parse(await file.text()); } catch (_) { throw new Error(tx('x.backup')); }
       checkBackup(c);
+      if (c.version === 5) { await e.kb.saveMacros(c.macros); setMacros(c.macros); } // before the rest: it says if they do not fit
       await setLayers(c.layers);
       e.colors = c.colors; await e.kb.setColors(e.colors, e.colors.map((_, i) => i)); await e.kb.saveColors();
       e.light = c.light; await e.kb.setLight('mode', c.light.mode); await e.kb.setLight('brightness', c.light.brightness); await e.kb.setLight('speed', c.light.speed); await e.kb.setLight('color', c.light.hue, c.light.saturation); await e.kb.saveLight();
@@ -452,7 +557,7 @@
         searching ? null : h('div', { class: 'row' }, !WEB ? button(tx('v.again'), connect, 'primary', { id: 'again' }) : navigator.hid ? button(tx('v.connect'), async () => { await window.Turtle.choose(); connect(); }, 'primary', { id: 'connect' }) : null,
           button(tx('v.tryDemo'), useDemo, '', { id: 'tryDemo' }))));
     }
-    ({ keys: keysPanel, light: lightPanel, colors: colorsPanel, settings: settingsPanel })[e.view](p);
+    ({ keys: keysPanel, macros: macrosPanel, light: lightPanel, colors: colorsPanel, settings: settingsPanel })[e.view](p);
     [...p.querySelectorAll('.options, .groups')].forEach((n, i) => { n.scrollTop = before[i] || 0; });
   }
   function drawStatus() {
@@ -472,7 +577,7 @@
   async function use(kb, demo) {
     e.kb = kb; e.demo = demo;
     e.phase = 'searching';
-    await readLayers();
+    await readLayers(); await readMacros();
     e.light = await kb.readLight(); e.colors = await kb.readColors();
     e.phase = 'ready'; e.undo = [];
   }
@@ -487,7 +592,7 @@
     connecting = false; drawAll();
   }
   async function useDemo() { await use(new Keyboard(new DemoLink()), true); drawAll(); }
-  function onLost() { if (e.demo) return; if (e.kb) e.kb.close(); e.kb = null; e.phase = 'none'; e.selected = null; drawAll(); }
+  function onLost() { if (e.demo) return; clearTimeout(macrosTimer); if (e.kb) e.kb.close(); e.kb = null; e.phase = 'none'; e.selected = null; drawAll(); }
 
   if (navigator.hid) {
     navigator.hid.addEventListener('connect', (ev) => { if (!e.demo && window.Turtle.isTurtle(ev.device)) setTimeout(connect, 700); });

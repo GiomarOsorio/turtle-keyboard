@@ -53,7 +53,7 @@ const rgb_matrix_driver_t rgb_matrix_driver = {
 };
 
 // ---- What Turtle Config changes ----
-// Keys go through the usual VIA commands. The rest, through VIA channel 0:
+// Keys and macros go through the usual VIA commands; what a macro has inside is explained in keymap.c. The rest, through VIA channel 0:
 //   value 1: [first LED, how many (9 at most), red, green, blue, red, ...]
 //   value 2: read only: [version of this protocol, 1 on a Mac, total LEDs, layers that exist (4 bytes, the last one has
 //            layers 0 to 7), bytes in use by the layers (2), bytes for layers (2), bytes of one layer (1)]
@@ -61,7 +61,7 @@ const rgb_matrix_driver_t rgb_matrix_driver = {
 //   value 5: write only: delete a layer: [place]
 //   value 6: name of a layer: [place, name (20 bytes)]
 // Everything that is refused comes back with 255 in the first byte and the reason in the last one.
-#define TURTLE_PROTOCOL 3
+#define TURTLE_PROTOCOL 4
 #define TURTLE_PER_PACKET 9
 enum turtle_refusals { REFUSED_UNKNOWN, REFUSED_NO_SPACE, REFUSED_NOT_ALLOWED };
 
