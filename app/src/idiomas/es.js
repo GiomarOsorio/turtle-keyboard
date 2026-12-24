@@ -150,7 +150,8 @@ IDIOMAS.es = {
     "t.nada": "Nada|La tecla no hace nada",
     "t.igual": "Igual|Hace lo mismo que en la capa de abajo",
     "t.cargar": "Cargar|Entrar al modo de carga del firmware",
-    "t.idioma": "Idioma|Siguiente idioma de la computadora"
+    "t.idioma": "Idioma|Siguiente idioma de la computadora",
+    "t.unToque": "Toque: para la próxima tecla. Mantener: como siempre"
   },
   "simbolos": {
     "!": "Exclamación",

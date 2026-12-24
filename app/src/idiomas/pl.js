@@ -150,6 +150,7 @@ IDIOMAS.pl = {
     "t.nada": "Nic|Klawisz nic nie robi",
     "t.igual": "To samo|Robi to samo co na warstwie niżej",
     "t.cargar": "Wgraj|Tryb wgrywania oprogramowania",
-    "t.idioma": "Język|Następny język komputera"
+    "t.idioma": "Język|Następny język komputera",
+    "t.unToque": "Naciśnięcie: dla następnego klawisza. Przytrzymanie: jak zwykle"
   }
 };

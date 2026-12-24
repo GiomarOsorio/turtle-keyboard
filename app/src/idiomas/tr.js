@@ -150,6 +150,7 @@ IDIOMAS.tr = {
     "t.nada": "Hiçbiri|Tuş bir şey yapmaz",
     "t.igual": "Aynı|Alttaki katmanla aynısını yapar",
     "t.cargar": "Yükle|Yazılım yükleme modu",
-    "t.idioma": "Dil|Bilgisayarın sonraki dili"
+    "t.idioma": "Dil|Bilgisayarın sonraki dili",
+    "t.unToque": "Dokunma: sonraki tuş için. Basılı tutma: her zamanki gibi"
   }
 };

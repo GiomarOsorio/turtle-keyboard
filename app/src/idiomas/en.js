@@ -150,7 +150,8 @@ IDIOMAS.en = {
     "t.nada": "None|The key does nothing",
     "t.igual": "Same|Does the same as on the layer below",
     "t.cargar": "Boot|Enter firmware loading mode",
-    "t.idioma": "Language|Next language on the computer"
+    "t.idioma": "Language|Next language on the computer",
+    "t.unToque": "Tap: for the next key. Hold: as usual"
   },
   "simbolos": {
     "!": "Exclamation",

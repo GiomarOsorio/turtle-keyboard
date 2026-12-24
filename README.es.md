@@ -30,6 +30,11 @@ Distribución que debe tener la computadora para las capas Dvorak y QWERTY:
 
 Windows: usa la capa Universal. Las letras propias del teclado todavía no funcionan ahí.
 
+## Menos trabajo para el meñique
+
+Shift, Ctrl y Fn también están en los pulgares. Un toque sirve solo para la próxima tecla; mantenidos, funcionan como
+siempre. Fn + flechas da Inicio, Fin, Re Pág y Av Pág. La capa Núm escribe números sin Shift.
+
 ## Seguridad
 
 - Nunca pongas ni saques el cable TRRS con el USB conectado.

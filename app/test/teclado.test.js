@@ -87,3 +87,10 @@ test('capa Universal: las letras salen de la distribución elegida', () => {
   assert.deepEqual(v(0x14, 'ru'), ['Й', null]); assert.deepEqual(v(0x14, 'fr'), ['A', null]); assert.deepEqual(v(0x1F, 'fr'), ['é', '2']);
   assert.deepEqual(v(0x33, 'latam'), ['Ñ', null]); assert.deepEqual(v(0x14, 'kr'), ['ㅂ', 'ㅃ']); assert.equal(v(0x29, 'ru')[0], 'Esc');
 });
+test('Shift, Ctrl y Fn están en los pulgares y siguen en el meñique', () => {
+  const en = (f, c) => T.describir(DATOS.fabrica[0][f * 7 + c]).texto;
+  assert.deepEqual([en(5, 4), en(5, 2), en(11, 4), en(11, 2)], ['Shift 1×', 'Ctrl 1×', 'Ctrl → 1×', 'Fn 1×']);
+  assert.deepEqual([en(3, 0), en(2, 0), en(4, 0), en(10, 0)], ['Shift', 'Ctrl', 'Fn', 'Fn']);
+  const fn = (f, c) => T.describir(DATOS.fabrica[5][f * 7 + c]).texto;
+  assert.deepEqual([fn(4, 3), fn(4, 4), fn(10, 4), fn(10, 3)], ['Inicio', 'Fin', 'Re Pág', 'Av Pág']);
+});

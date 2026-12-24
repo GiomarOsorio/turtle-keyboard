@@ -150,6 +150,7 @@ IDIOMAS.fr = {
     "t.nada": "Rien|La touche ne fait rien",
     "t.igual": "Pareil|Fait la même chose que sur la couche du dessous",
     "t.cargar": "Charger|Entrer en mode de chargement du micrologiciel",
-    "t.idioma": "Langue|Langue suivante de l’ordinateur"
+    "t.idioma": "Langue|Langue suivante de l’ordinateur",
+    "t.unToque": "Appui bref : pour la touche suivante. Maintenir : comme d’habitude"
   }
 };

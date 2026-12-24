@@ -150,6 +150,7 @@ IDIOMAS.pt = {
     "t.nada": "Nada|A tecla não faz nada",
     "t.igual": "Igual|Faz o mesmo que na camada de baixo",
     "t.cargar": "Carregar|Entrar no modo de carga do firmware",
-    "t.idioma": "Idioma|Próximo idioma do computador"
+    "t.idioma": "Idioma|Próximo idioma do computador",
+    "t.unToque": "Toque: para a próxima tecla. Segurar: como sempre"
   }
 };

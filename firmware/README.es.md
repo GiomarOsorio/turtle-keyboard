@@ -52,7 +52,7 @@ Si fallan ñ, tildes, ¿ y ¡: oprime Fn+Q.
                     Linux                  Mac
       Copiar/Pegar/Cortar  Ctrl + C/V/X           Cmd + C/V/X
       Deshacer             Ctrl + Z               Cmd + Z
-      Home / End           Home / End             Cmd + izquierda / derecha
+      Fn+← / Fn+→          Home / End             Cmd + izquierda / derecha
       Fn+L captura         Impr Pant              Ctrl + Cmd + Shift + 4
       Fn+W ventanas        Super + W              Ctrl + arriba
       Fn+V / Fn+Z          Ctrl + Super + flecha  Ctrl + flecha
@@ -66,14 +66,19 @@ engañan a la detección: en ese caso usa Fn+Q.
 
 ## CAPAS
 
-Fn (mantener): F1-F12; luz a la izquierda (ver LUZ); música y volumen a la derecha.
+Pulgares: Shift, Ctrl y Fn también están ahí, para descansar el meñique. Un toque sirve para la próxima
+tecla; mantenidos, funcionan como siempre. Si no escribes nada, el toque se olvida a los 3 segundos.
+
+Fn + flechas: Inicio, Fin, Re Pág y Av Pág.
+
+Fn: F1-F12; luz a la izquierda (ver LUZ); música y volumen a la derecha.
 
       Fn+Ctrl: Bloq Mayús. Fn+/: ¿  Fn+Ñ: ¡  Fn+Tab: Cmd derecho. Fn+Shift/Alt: AltGr.
       Fn+Núm o Fn+Deshacer: modo de carga de la mitad que tiene el USB.
 
 Fn+J: QWERTY (con < y > abajo a la izquierda).  Fn+K: Maple.  Fn+A: Universal.  Fn+Esc: vuelve a Dvorak.
 Núm: números a la derecha y ratón a la izquierda.
-Los dos Shift a la vez: Caps Word.
+Los dos Shift del meñique a la vez: Caps Word.
 Fn+Espacio: siguiente idioma de la computadora.
 
 ## OTROS IDIOMAS

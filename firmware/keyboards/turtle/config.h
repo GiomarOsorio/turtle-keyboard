@@ -8,6 +8,9 @@
 // conectada al cambiar de computadora para volver a detectar el sistema.
 #define OS_DETECTION_KEYBOARD_RESET
 
+// Los toques de Shift, Ctrl y Fn de los pulgares se olvidan a los 3 segundos.
+#define ONESHOT_TIMEOUT 3000
+
 // LED por mitad.
 #define WS2812_LED_COUNT 38
 

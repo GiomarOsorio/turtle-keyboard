@@ -30,6 +30,11 @@ Layouts to set on the computer for the Dvorak and QWERTY layers:
 
 Windows: use the Universal layer. The keyboard's own letters do not work there yet.
 
+## Less work for the pinky
+
+Shift, Ctrl and Fn are also on the thumbs. Tap one for the next key only, or hold it as usual. Fn + arrows gives Home,
+End, Page Up and Page Down. The Num layer types numbers without Shift.
+
 ## Mac and Linux
 
 The keyboard detects the computer and changes Copy, Paste, Cut, screenshot and desktop shortcuts. The Copy and Cut keys

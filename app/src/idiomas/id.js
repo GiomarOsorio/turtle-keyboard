@@ -150,6 +150,7 @@ IDIOMAS.id = {
     "t.nada": "Kosong|Tombol tidak melakukan apa pun",
     "t.igual": "Sama|Sama seperti lapisan di bawahnya",
     "t.cargar": "Muat|Masuk mode muat firmware",
-    "t.idioma": "Bahasa|Bahasa komputer berikutnya"
+    "t.idioma": "Bahasa|Bahasa komputer berikutnya",
+    "t.unToque": "Ketuk: untuk tombol berikutnya. Tahan: seperti biasa"
   }
 };

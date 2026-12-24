@@ -150,6 +150,7 @@ IDIOMAS.it = {
     "t.nada": "Niente|Il tasto non fa nulla",
     "t.igual": "Uguale|Fa lo stesso del livello sottostante",
     "t.cargar": "Carica|Entra in modalità di caricamento del firmware",
-    "t.idioma": "Lingua|Lingua successiva del computer"
+    "t.idioma": "Lingua|Lingua successiva del computer",
+    "t.unToque": "Tocco: per il tasto successivo. Tenuto: come al solito"
   }
 };

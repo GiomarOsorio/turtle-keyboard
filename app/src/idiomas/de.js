@@ -150,6 +150,7 @@ IDIOMAS.de = {
     "t.nada": "Nichts|Die Taste macht nichts",
     "t.igual": "Gleich|Macht dasselbe wie auf der Ebene darunter",
     "t.cargar": "Laden|Firmware-Lademodus starten",
-    "t.idioma": "Sprache|Nächste Sprache des Computers"
+    "t.idioma": "Sprache|Nächste Sprache des Computers",
+    "t.unToque": "Tippen: für die nächste Taste. Halten: wie gewohnt"
   }
 };

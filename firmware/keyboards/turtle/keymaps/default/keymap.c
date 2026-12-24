@@ -42,6 +42,13 @@ enum teclas {
 // Toque: Shift para la próxima tecla. Mantener: Alt. Igual que en el Corne.
 #define ALT_OSS LALT_T(KC_F24)
 
+// Modificadores en los pulgares, para descansar el meñique. Un toque sirve para la
+// próxima tecla; mantenidos, funcionan como siempre.
+#define SHIFT_1 OSM(MOD_LSFT)
+#define CTRL_1  OSM(MOD_LCTL)
+#define CTRL_2  OSM(MOD_RCTL)
+#define FN_1    OSL(FN)
+
 // Una letra de letras.h por su código Unicode, por ejemplo LETRA(0x00E7) para ç.
 #define LETRA(unicode) (0x8000 | (unicode))
 
@@ -53,7 +60,7 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
         KC_LCTL, KC_A,    KC_O,    KC_E,    KC_U,    KC_I,    MW_PASTE,    TILDE, KC_D,    KC_H,    KC_T,    KC_N,    KC_S,    KC_MINS,
         KC_LSFT, KC_QUOT, KC_Q,    KC_J,    KC_K,    KC_X,                          KC_B,    KC_M,    KC_W,    KC_V,    KC_Z,    KC_RSFT,
         MO(FN),  KC_HASH, KC_BSLS, KC_LEFT, KC_RGHT,                                         KC_UP,   KC_DOWN, KC_AT,   ENE, MO(FN),
-        KC_LGUI, KC_LALT, MW_HOME, MW_END,  KC_DEL,  KC_BSPC,              KC_SPC,  KC_ENT,  KC_PGDN, KC_PGUP, KC_TAB,  ALT_OSS
+        KC_LGUI, KC_LALT, SHIFT_1, CTRL_1,  KC_DEL,  KC_BSPC,              KC_SPC,  KC_ENT,  FN_1,    CTRL_2,  KC_TAB,  ALT_OSS
     ),
     [QWERTY] = LAYOUT(
         KC_PIPE, KC_1,    KC_2,    KC_3,    KC_4,    KC_5,    _______,     _______, KC_6,    KC_7,    KC_8,    KC_9,    KC_0,    KC_QUOT,
@@ -89,13 +96,13 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
         _______, _______, _______, _______, _______,                                         KC_0,    KC_COMM, KC_DOT,  _______, _______,
         _______, _______, _______, _______, _______, _______,              _______, _______, _______, _______, _______, _______
     ),
-    // Mantén Fn: F1-F12, luz, sonido, escritorios y cambio de capa.
+    // Fn: F1-F12, luz, sonido, escritorios y cambio de capa. Fn + flechas: Inicio, Fin, Re Pág y Av Pág.
     [FN] = LAYOUT(
         KC_F11,  KC_F1,   KC_F2,   KC_F3,   KC_F4,   KC_F5,   QK_BOOT,     QK_BOOT, KC_F6,   KC_F7,   KC_F8,   KC_F9,   KC_F10,  KC_F12,
         TO(BASE),LUZ, RM_VALU, RM_HUEU, RM_SATU, RM_NEXT, _______,     _______, XXXXXXX, KC_MPRV, KC_MPLY, KC_MNXT, MW_PSCR, ABRE_PREG,
         KC_CAPS, TG(UNIVERSAL), RM_VALD, RM_HUED, RM_SATD, RM_PREV, _______,     _______, XXXXXXX, KC_VOLD, KC_VOLU, KC_MUTE, KC_INS,  XXXXXXX,
         _______, RM_SPDD, CAMBIA_OS, TG(QWERTY), TG(MAPLE), RM_SPDU,                XXXXXXX, XXXXXXX, MW_WDS,  MW_LEFT, MW_RIGHT, _______,
-        _______, MAC_ISO, XXXXXXX, _______, _______,                                         _______, _______, XXXXXXX, ABRE_EXCL, _______,
+        _______, MAC_ISO, XXXXXXX, MW_HOME, MW_END,                                          KC_PGUP, KC_PGDN, XXXXXXX, ABRE_EXCL, _______,
         _______, _______, _______, _______, _______, _______,              IDIOMA,  _______, _______, _______, KC_RGUI, KC_RALT
     ),
     [CAPA_MAC] = LAYOUT(
