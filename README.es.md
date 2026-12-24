@@ -47,6 +47,7 @@ Las traducciones se escribieron con IA y no las ha revisado un hablante nativo. 
   código se puede ver y usar, pero no es "open source" según la OSI.
 - **`firmware/`:** [GPL-2.0-or-later](firmware/LICENSE), porque se basa en QMK.
 - **Fira Sans:** [SIL Open Font License 1.1](app/src/fuentes/OFL.txt).
-- **`3d/`:** la zona de teclas se generó con Cosmos, así que también pueden aplicar sus términos.
+- **`3d/`:** diseño propio. La forma del encaje Plum Twist viene de
+  [Cosmos](https://github.com/rianadon/Cosmos-Keyboards) (CC0 1.0).
 
 Las tablas de teclas salen de XKB y Unicode CLDR.
