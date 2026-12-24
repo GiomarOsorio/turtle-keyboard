@@ -1,7 +1,7 @@
 {
   "name": "turtle-config",
   "productName": "Turtle Config",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "description": "Change the keys, lighting and colors of the Turtle Keyboard",
   "author": "Giomar Osorio",
   "license": "SEE LICENSE IN LICENSE",

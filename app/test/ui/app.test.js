@@ -374,6 +374,8 @@ ui('web: on Linux the permission can be downloaded', { onWeb: true, init: `windo
   assert.equal(file.suggestedFilename(), '59-turtle.rules'); assert.match(fs.readFileSync(await file.path(), 'utf8'), /uaccess/);
 });
 ui('web: opens without internet, and a new version replaces the old copy', { onWeb: true }, async (page) => {
+  // One after the other they took 6 seconds on a slow server, with the page drawn but dead.
+  assert.deepEqual(await page.evaluate(() => [...document.scripts].filter((s) => !s.defer).map((s) => s.src)), []);
   await status(page, 'Connected to Linux'); await page.evaluate(() => navigator.serviceWorker.ready); await until(page, () => navigator.serviceWorker.controller);
   const copies = () => page.evaluate(() => caches.keys()), [old] = await copies(); assert.equal((await copies()).length, 1);
   const { dir } = await web(), files = fs.readdirSync(dir, { recursive: true, withFileTypes: true }).filter((f) => f.isFile()).length;
