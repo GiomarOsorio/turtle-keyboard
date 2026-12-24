@@ -41,6 +41,11 @@ for (const el of $$('[data-t]')) words.en[el.dataset.t] ??= el.innerHTML;
 for (const el of $$('[data-t-label]')) words.en[el.dataset.tLabel] ??= el.getAttribute('aria-label');
 for (const el of $$('[data-t-alt]')) words.en[el.dataset.tAlt] ??= el.alt;
 let lang = 'en';
+// Writes a text, where only <b> and <a> count as HTML.
+const put = (el, text) => el.replaceChildren(...text.split(/(<b>.*?<\/b>|<a href="[^"]*">.*?<\/a>)/).map((part) => {
+  const m = part.match(/^<(b|a)(?: href="([^"]*)")?>(.*)<\/\1>$/); if (!m) return part;
+  const x = document.createElement(m[1]); x.textContent = m[3]; if (m[2]) x.href = m[2]; return x;
+}));
 const t = (k, d = {}) => (words[lang][k] ?? words.en[k]).replace(/\{(\w+)\}/g, (_, x) => d[x]);
 const store = { get() { try { return localStorage.getItem('lang'); } catch { return null; } }, set(v) { try { localStorage.setItem('lang', v); } catch { /* private window */ } } };
 
@@ -50,7 +55,6 @@ let scene = null, chapter = 'top', layer = 0, posture = 'flat', angle = 14, apar
 const MODES = [4, 17, 8, 14, 19, 18];
 const phone = () => innerWidth <= 820;
 const choose = (group, v) => { for (const b of $$('button', group)) b.setAttribute('aria-pressed', String(b.dataset.v === String(v))); };
-const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 function drawLegends() {
   if (!scene) return;
@@ -62,13 +66,14 @@ function drawLegends() {
 }
 function drawKeyText() {
   const el = $('#keyText');
-  if (picked < 0) { el.innerHTML = t('keys.pick'); return; }
+  if (picked < 0) { put(el, t('keys.pick')); return; }
   const k = DATA.keys[picked], code = DATA.factory[layer][k.f * 7 + k.c], l = Turtle.legend(code, layer), below = Turtle.legend(DATA.factory[0][k.f * 7 + k.c], 0);
   const name = code === 1 ? t('alone') : l.name === l.text && l.text.length < 2 ? l.text : l.name;
-  el.innerHTML = `<b>${esc(t('does', { key: code === 1 ? below.text : l.text, layer: Turtle.layerName(layer) }))}</b> ${esc(name)}${l.shift && code !== 1 ? `<br>${esc(t('withShift', { x: l.shift }))}` : ''}`;
+  const title = document.createElement('b'); title.textContent = t('does', { key: code === 1 ? below.text : l.text, layer: Turtle.layerName(layer) });
+  el.replaceChildren(title, ' ', name, ...(l.shift && code !== 1 ? [document.createElement('br'), t('withShift', { x: l.shift })] : []));
 }
-const drawAngle = () => { $('#angleText').innerHTML = t('a' + angle); };
-const drawEdition = () => { $('#editionText').innerHTML = t(single === 'board' ? 'plate' : single || 'e' + edition); $('#editions').hidden = !!single; $('#apart').parentElement.hidden = single === 'board'; };
+const drawAngle = () => { put($('#angleText'), t('a' + angle)); };
+const drawEdition = () => { put($('#editionText'), t(single === 'board' ? 'plate' : single || 'e' + edition)); $('#editions').hidden = !!single; $('#apart').parentElement.hidden = single === 'board'; };
 function drawChoices() {
   $('#layers').replaceChildren(...[0, 1, 30, 31].map((v) => button(Turtle.layerName(v), v, v === layer)));
   $('#modes').replaceChildren(...MODES.map((v) => button(v === 17 ? t('ripple') : I18n.t('m.' + v), v, v === mode)));
@@ -78,7 +83,7 @@ function button(text, v, on) { const b = document.createElement('button'); b.typ
 
 function speak(id) {
   lang = id; document.documentElement.lang = id; I18n.use(id);
-  for (const el of $$('[data-t]')) el.innerHTML = t(el.dataset.t);
+  for (const el of $$('[data-t]')) put(el, t(el.dataset.t));
   for (const el of $$('[data-t-label]')) el.setAttribute('aria-label', t(el.dataset.tLabel));
   for (const el of $$('[data-t-alt]')) el.alt = t(el.dataset.tAlt);
   for (const el of $$('[data-href-es]')) { el.dataset.hrefEn ??= el.href; el.href = id === 'es' ? el.dataset.hrefEs : el.dataset.hrefEn; }
@@ -126,14 +131,14 @@ function placeLabels() {
 }
 
 // ---------------------------------------------------------------- controls
-const on = (sel, f) => $(sel).addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { f(b.dataset.v ?? b.dataset.lang); if (b.dataset.v !== undefined) choose($(sel), b.dataset.v); } });
-on('.lang', (v) => { store.set(v); speak(v); look(); });
-on('#posture', (v) => { posture = v; look(); });
-on('#angles', (v) => { angle = +v; drawAngle(); look(); });
-on('#layers', (v) => { layer = +v; drawLegends(); drawKeyText(); });
-on('#modes', (v) => { mode = +v; scene?.light({ mode }); if (mode === 17 || mode === 14) wave(); });
-on('#editions', (v) => { edition = v; scene?.set({ edition }); drawEdition(); });
-on('#sees', (v) => { single = v !== 'half' && v; scene?.set({ single }); drawChoices(); drawEdition(); look(); });
+const on = (group, f) => group.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { f(b.dataset.v ?? b.dataset.lang); if (b.dataset.v !== undefined) choose(group, b.dataset.v); } });
+on($('.lang'), (v) => { store.set(v); speak(v); look(); });
+on($('#posture'), (v) => { posture = v; look(); });
+on($('#angles'), (v) => { angle = +v; drawAngle(); look(); });
+on($('#layers'), (v) => { layer = +v; drawLegends(); drawKeyText(); });
+on($('#modes'), (v) => { mode = +v; scene?.light({ mode }); if (mode === 17 || mode === 14) wave(); });
+on($('#editions'), (v) => { edition = v; scene?.set({ edition }); drawEdition(); });
+on($('#sees'), (v) => { single = v !== 'half' && v; scene?.set({ single }); drawChoices(); drawEdition(); look(); });
 $('#hue').addEventListener('input', (e) => { scene?.light({ hue: +e.target.value }); });
 $('#apart').addEventListener('input', (e) => { apart = e.target.value / 100; look(); });
 
