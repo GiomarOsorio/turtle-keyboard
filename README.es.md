@@ -15,7 +15,7 @@ Viene con Programmer Dvorak, para Mac y Linux. [In English](README.md)
 | [`3d/`](3d) | Archivos STL en dos ediciones: cama de 256 mm, o de 180 mm como la A1 mini. [Cuál imprimir](3d/README.es.md) |
 | [`docs/`](docs) | [Ergonomía y evidencia](docs/ergonomics.es.md). [Diagrama de conexión](docs/wiring-diagram.es.pdf), [lista de compras](docs/shopping-list.es.xlsx) y [guía de armado](docs/assembly.es.md) |
 | [`firmware/`](firmware) | Firmware QMK para dos YD-RP2040 ([guía](firmware/README.es.md)) |
-| [`app/`](app) | Turtle Config: cambia teclas, luz y colores, en 16 idiomas |
+| [`app/`](app) | Turtle Config: cambia teclas, luz y colores, en 16 idiomas. **[Descargar para Mac o Linux](https://github.com/GiomarOsorio/turtle-keyboard/releases/latest)** |
 
 ## Ergonomía
 

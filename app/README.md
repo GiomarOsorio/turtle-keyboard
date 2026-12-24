@@ -8,20 +8,32 @@ Desktop app for the Turtle Keyboard on Mac and Linux. Works offline. [En españo
 - **Per-key colors:** paint on the drawing of the keyboard.
 - **Settings:** backup, original order, light, dark or automatic theme, and 16 languages.
 
-## Run
+## Install
+
+**[Download the latest version](https://github.com/GiomarOsorio/turtle-keyboard/releases/latest)**
+
+- **Mac:** `mac-arm64.dmg` for Apple chips (M1 or later), `mac-x64.dmg` for Intel. Drag the app to Applications. It is not signed by
+  Apple: open it once, then allow it in System Settings > Privacy & Security.
+- **Linux:** download the `.AppImage` and `59-turtle.rules`. In the folder of the downloads:
+
+```
+chmod +x Turtle-Config-*.AppImage
+sudo cp 59-turtle.rules /etc/udev/rules.d/ && sudo udevadm control --reload-rules && sudo udevadm trigger
+./Turtle-Config-*.AppImage
+```
+
+Without a keyboard, choose the demo.
+
+## Run from the code
 
 ```
 npm install
 npm run demo     # no keyboard needed
 npm start        # with the keyboard
-npm test
-npm run dist  # builds the installer in dist/
+npm run dist     # builds the installer in dist/
 ```
 
-GitHub also builds the `.dmg` and the `.AppImage`: Actions > App > latest run.
-
-- **Mac:** the app is not signed by Apple. Open it once, then allow it in System Settings > Privacy & Security.
-- **Linux:** `sudo cp 59-turtle.rules /etc/udev/rules.d/ && sudo udevadm control --reload-rules && sudo udevadm trigger`
+To publish a version: change it in `package.json` and push a tag with the same number, such as `v0.3.0`.
 
 ## Tests
 

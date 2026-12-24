@@ -8,20 +8,32 @@ App de escritorio para el Turtle Keyboard, en Mac y Linux. No necesita internet.
 - **Colores por tecla:** pintas sobre el dibujo del teclado.
 - **Ajustes:** copia de seguridad, orden original, tema claro, oscuro o automático, y 16 idiomas.
 
-## Usarla
+## Instalar
+
+**[Descarga la última versión](https://github.com/GiomarOsorio/turtle-keyboard/releases/latest)**
+
+- **Mac:** `mac-arm64.dmg` para chips de Apple (M1 en adelante), `mac-x64.dmg` para Intel. Arrastra la app a Aplicaciones. No está
+  firmada por Apple: ábrela una vez y autorízala en Ajustes del Sistema > Privacidad y seguridad.
+- **Linux:** descarga el `.AppImage` y `59-turtle.rules`. En la carpeta de las descargas:
+
+```
+chmod +x Turtle-Config-*.AppImage
+sudo cp 59-turtle.rules /etc/udev/rules.d/ && sudo udevadm control --reload-rules && sudo udevadm trigger
+./Turtle-Config-*.AppImage
+```
+
+Si no tienes teclado, elige la demostración.
+
+## Correrla desde el código
 
 ```
 npm install
 npm run demo     # sin teclado
 npm start        # con el teclado
-npm test
-npm run dist  # arma el instalador en dist/
+npm run dist     # arma el instalador en dist/
 ```
 
-GitHub también arma el `.dmg` y el `.AppImage`: Actions > App > el último resultado.
-
-- **Mac:** la app no está firmada por Apple. Ábrela una vez y autorízala en Ajustes del Sistema > Privacidad y seguridad.
-- **Linux:** `sudo cp 59-turtle.rules /etc/udev/rules.d/ && sudo udevadm control --reload-rules && sudo udevadm trigger`
+Para publicar una versión: cámbiala en `package.json` y sube una etiqueta con el mismo número, como `v0.3.0`.
 
 ## Pruebas
 

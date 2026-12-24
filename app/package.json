@@ -27,6 +27,7 @@
   },
   "build": {
     "appId": "io.github.giomarosorio.TurtleConfig",
+    "artifactName": "Turtle-Config-${version}-${os}-${arch}.${ext}",
     "files": [
       "main.js",
       "src/**",

@@ -1,7 +1,10 @@
 # Tests the app and, only if everything passes, builds and tries the installers for Mac (.dmg) and Linux (.AppImage).
+# A tag with the version of the app, such as v0.3.0, also publishes them on the Releases page.
 name: App
 on:
   push:
+    branches: ['**']
+    tags: ['v*']
     paths: ['app/**', '.github/workflows/app.yml']
   pull_request:
     paths: ['app/**', '.github/workflows/app.yml']
@@ -67,3 +70,22 @@ jobs:
             app/dist/*.AppImage
           if-no-files-found: error
           retention-days: 7
+  release:
+    name: Publish the installers
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: package
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # creates the release
+      actions: read # downloads the installers that passed the tests
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [ "v$(jq -r .version package.json)" = "$GITHUB_REF_NAME" ] || { echo 'The tag is not the version of package.json'; exit 1; }
+          gh run download "$GITHUB_RUN_ID" --dir installers
+          gh release create "$GITHUB_REF_NAME" installers/*/*.dmg installers/*/*.AppImage 59-turtle.rules --verify-tag --title "Turtle Config $GITHUB_REF_NAME" --notes-file release-notes.md
