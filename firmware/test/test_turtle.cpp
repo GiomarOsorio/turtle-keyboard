@@ -667,6 +667,25 @@ TEST_F(Layers, RefusesKeysThatDoNotFit) {
     EXPECT_FALSE(accepted({15, 0, 0, 40}));
     EXPECT_EQ(present(), FACTORY_LAYERS);
 }
+// ---- Firmware loaded from Turtle Config
+extern "C" int loadings;
+TEST_F(Layers, SaysItsHalfAndVersion) {
+    Packet info = send({8, 0, 2});
+    EXPECT_EQ(info.b[15], 'L');
+    EXPECT_EQ(info.b[16], 1);
+}
+TEST_F(Layers, LoadingMode) {
+    TestDriver d;
+    EXPECT_CALL(d, send_keyboard_mock(_)).Times(AnyNumber());
+    for (auto wrong : std::vector<std::vector<uint8_t>>{{7, 0, 7}, {7, 0, 7, 'G'}, {7, 0, 7, 'G', 'A'}, {7, 0, 7, 'O', 'O'}, {8, 0, 7, 'G', 'O'}}) EXPECT_EQ(send(wrong).b[0], 0xFF);
+    idle_for(300);
+    EXPECT_EQ(loadings, 0);
+    EXPECT_EQ(send({7, 0, 7, 'G', 'O'}).b[0], 7);
+    idle_for(50);
+    EXPECT_EQ(loadings, 0); // the answer goes first
+    idle_for(300);
+    EXPECT_EQ(loadings, 1); // once
+}
 // ---- Letters of other languages
 // letters_expected.txt: computer (0 Linux, 1 Mac), letter, 0 plain 1 Shift 2 Caps Word, and the modifiers:key pairs it must send.
 // Those pairs were checked against the real XKB and Unicode CLDR tables.

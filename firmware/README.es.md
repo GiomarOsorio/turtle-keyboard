@@ -2,13 +2,13 @@
 
 [In English](README.md)
 
-Firmware QMK para dos placas YD-RP2040 o YD-RP2040-Lite, con Programmer Dvorak. Este es el código: hay que compilarlo para obtener los dos
-archivos `.uf2`.
+Firmware QMK para dos placas YD-RP2040 o YD-RP2040-Lite, con Programmer Dvorak. Este es el código. [Turtle Config](../app)
+ya lo trae compilado, y lo instala.
 
 ## Compilar
 
-En GitHub: pestaña **Actions** > Firmware > el último resultado en verde > `turtle-firmware`. Trae `turtle-left.uf2` (izquierda) y
-`turtle-right.uf2` (derecha).
+Ya compilado: `turtle-left.uf2` (izquierda) y `turtle-right.uf2` (derecha), en el
+[último release](https://github.com/GiomarOsorio/turtle-keyboard/releases/latest).
 
 En tu computadora, con QMK instalado, copia `keyboards/turtle` dentro de `qmk_firmware/keyboards` y corre:
 
@@ -17,7 +17,12 @@ make turtle:default SIDE=left
 make turtle:default SIDE=right
 ```
 
+Si cambias algo que va al teclado, sube `TURTLE_FIRMWARE` en `config.h`: así sabe Turtle Config que hay una versión nueva. La compilación no
+lleva fecha, porque VIA borraría las teclas y macros guardadas con cada una nueva.
+
 ## Cargarlo (una mitad a la vez, con el cable TRRS desconectado)
+
+Lo fácil es [Turtle Config](../app/README.es.md#instalar-el-firmware). A mano:
 
 1. Mantén apretado BOOT en la RP2040, enchufa el USB y suelta.
 2. Aparece una unidad llamada RPI-RP2. Copia ahí el `.uf2` de ESA mitad.

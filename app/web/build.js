@@ -7,9 +7,10 @@ const { createHash } = require('node:crypto');
 const APP = path.join(__dirname, '..');
 const read = (...p) => fs.readFileSync(path.join(...p), 'utf8');
 
-function program(out) {
+function program(out, firmware) {
   const from = (...p) => path.join(APP, ...p), to = (...p) => path.join(out, ...p);
   fs.cpSync(from('src'), out, { recursive: true });
+  if (firmware) fs.writeFileSync(to('firmware.js'), firmware);
   for (const [file, name] of [['build/icon.png', 'icon.png'], ['59-turtle.rules', '59-turtle.rules'], ['web/register.js', 'register.js'], ['web/manifest.webmanifest', 'manifest.webmanifest']]) fs.copyFileSync(from(file), to(name));
   const page = read(out, 'index.html')
     .replace('<a id="home">', '<a id="home" href="../">')
@@ -30,10 +31,11 @@ function description(out) {
   for (const file of ['data.js', 'effects.js', 'i18n.js', 'keyboard.js', 'languages/en.js', 'languages/es.js']) fs.copyFileSync(path.join(APP, 'src', file), path.join(out, 'lib', path.basename(file)));
 }
 
-function build(out = path.join(APP, 'dist/web')) {
+// firmware: the tests bring their own. Without it, the one of build/firmware.js goes in, if there is one.
+function build(out = path.join(APP, 'dist/web'), firmware = null) {
   fs.rmSync(out, { recursive: true, force: true });
   description(out);
-  program(path.join(out, 'program'));
+  program(path.join(out, 'program'), firmware);
   return out;
 }
 if (require.main === module) console.log(build());

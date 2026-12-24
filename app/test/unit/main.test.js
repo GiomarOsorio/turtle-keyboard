@@ -37,14 +37,18 @@ scenario('it never navigates away nor opens windows; only https links go to the 
   for (const url of ['https://example.com/', 'http://example.com/', 'file:///etc/passwd', 'javascript:alert(1)', 'httpsx://a']) assert.deepEqual(win.openHandler({ url }), { action: 'deny' });
   assert.deepEqual(log.opened, ['https://example.com/']);
 });
-scenario('permissions: only HID, only from the app itself, only for the Turtle', {}, ({ ses }) => {
+scenario('permissions: only from the app itself, only for the Turtle and its boards', {}, ({ ses }) => {
   const check = (permission, origin, details = {}) => ses.PermissionCheckHandler(null, permission, origin, details);
   assert.equal(check('hid', 'file:///'), true); assert.equal(check('hid', 'https://evil.example', { securityOrigin: 'file:///' }), true);
+  assert.equal(check('usb', 'file:///'), true); assert.equal(check('usb', 'https://evil.example'), false);
   assert.equal(check('hid', 'https://evil.example'), false); assert.equal(check('hid', undefined), false);
-  for (const p of ['media', 'geolocation', 'notifications', 'usb', 'serial', 'clipboard-read']) assert.equal(check(p, 'file:///'), false, p);
+  for (const p of ['media', 'geolocation', 'notifications', 'serial', 'clipboard-read']) assert.equal(check(p, 'file:///'), false, p);
   let answer = null; ses.PermissionRequestHandler(null, 'media', (v) => { answer = v; }); assert.equal(answer, false);
   const device = (over = {}, d = {}) => ses.DevicePermissionHandler({ deviceType: 'hid', origin: 'file:///', device: { vendorId: 0xFEED, productId: 0x7654, ...d }, ...over });
   assert.equal(device(), true); assert.equal(device({ deviceType: 'usb' }), false); assert.equal(device({ origin: 'https://evil.example' }), false);
+  const board = (over = {}, d = {}) => device({ deviceType: 'usb', ...over }, { vendorId: 0x2E8A, productId: 3, ...d });
+  assert.equal(board(), true); assert.equal(board({}, { productId: 0xF }), true); assert.equal(board({}, { productId: 0xA }), false); assert.equal(board({}, { vendorId: 1 }), false);
+  assert.equal(board({ origin: 'https://evil.example' }), false); assert.equal(board({ deviceType: 'hid' }), false); assert.equal(board({ deviceType: 'serial' }), false);
   assert.equal(device({}, { vendorId: 1 }), false); assert.equal(device({}, { productId: 1 }), false);
 });
 scenario('a second copy focuses the first one', {}, ({ app, win }) => {

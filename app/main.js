@@ -3,6 +3,8 @@ const { app, BrowserWindow, Menu, session, shell } = require('electron');
 const path = require('node:path');
 
 const VID = 0xFEED, PID = 0x7654;
+// Raspberry Pi chips in loading mode: RP2040, and RP2350 only to say that it is not the right one.
+const BOARDS = { vendor: 0x2E8A, products: [0x0003, 0x000F] };
 const isOwn = (origin) => String(origin || '').startsWith('file://');
 
 if (!app.requestSingleInstanceLock()) app.quit();
@@ -25,11 +27,12 @@ function open() {
 
 app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
 app.whenReady().then(() => {
-  // Only HID is allowed, and only for the Turtle. That way no device picker ever shows up.
+  // Only the Turtle over HID, and its boards in loading mode over USB. That way no device picker ever shows up.
   const s = session.defaultSession;
-  s.setPermissionCheckHandler((_w, permission, origin, details) => permission === 'hid' && isOwn(details.securityOrigin || origin));
+  s.setPermissionCheckHandler((_w, permission, origin, details) => ['hid', 'usb'].includes(permission) && isOwn(details.securityOrigin || origin));
   s.setPermissionRequestHandler((_w, _permission, respond) => respond(false));
-  s.setDevicePermissionHandler((d) => d.deviceType === 'hid' && isOwn(d.origin) && d.device.vendorId === VID && d.device.productId === PID);
+  s.setDevicePermissionHandler(({ deviceType, origin, device }) => isOwn(origin) && (deviceType === 'hid' ? device.vendorId === VID && device.productId === PID
+    : deviceType === 'usb' && device.vendorId === BOARDS.vendor && BOARDS.products.includes(device.productId)));
   if (process.platform === 'darwin') Menu.setApplicationMenu(Menu.buildFromTemplate([{ role: 'appMenu' }, { role: 'editMenu' }, { role: 'windowMenu' }]));
   else Menu.setApplicationMenu(null);
   open();

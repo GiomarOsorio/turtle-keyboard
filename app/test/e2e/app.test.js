@@ -27,9 +27,12 @@ run('a full session in demo mode', ['--demo'], async ({ page, errors }) => {
   await page.click('nav [data-view=settings]'); await page.click('#restore'); await page.click('#restore'); await page.waitForFunction(() => !document.querySelector('.key.changed'));
   assert.deepEqual(errors, []);
 });
-run('without a keyboard it says so, and WebHID is there', [], async ({ page }) => {
+run('without a keyboard it says so, WebHID and WebUSB are there, and it carries the firmware', [], async ({ page }) => {
   await page.waitForSelector('#tryDemo', { timeout: 15000 });
   assert.equal(await page.evaluate(() => typeof navigator.hid.getDevices), 'function'); assert.deepEqual(await page.evaluate(async () => (await navigator.hid.getDevices()).length), 0);
+  assert.deepEqual(await page.evaluate(async () => (await navigator.usb.getDevices()).filter((d) => d.vendorId !== 0x2E8A).length), 0); // allowed, and nothing else is seen
+  await page.click('#install'); await page.click('[data-side=R]'); await page.waitForSelector('#file'); // it looks for the board
+  assert.deepEqual(await page.evaluate(() => { const { L, R, version } = window.TURTLE_FIRMWARE, { identify, bytesOf } = window.TurtleBoard; return [identify(bytesOf(L)), identify(bytesOf(R)), version > 0]; }), await page.evaluate(() => { const { version } = window.TURTLE_FIRMWARE; return [{ side: 'L', version }, { side: 'R', version }, true]; }));
 });
 run('security: the page is locked in', ['--demo'], async ({ app, page }) => {
   assert.deepEqual(await page.evaluate(() => [typeof require, typeof process, typeof module, typeof Buffer]), ['undefined', 'undefined', 'undefined', 'undefined']);

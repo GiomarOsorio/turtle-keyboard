@@ -1,4 +1,4 @@
-# Tests the app and, only if everything passes, builds and tries the installers for Mac (.dmg), Windows (.exe) and
+# Tests the firmware and the app that carries it and, only if everything passes, builds and tries the installers for Mac (.dmg), Windows (.exe) and
 # Linux (.AppImage).
 # A tag with the version of the app, such as v0.4.0, also publishes them, and the web version, on the
 # Releases page.
@@ -7,9 +7,9 @@ on:
   push:
     branches: ['**']
     tags: ['v*']
-    paths: ['app/**', '.github/workflows/app.yml']
+    paths: ['app/**', 'firmware/**', '.github/workflows/app.yml', '.github/workflows/firmware.yml']
   pull_request:
-    paths: ['app/**', '.github/workflows/app.yml']
+    paths: ['app/**', 'firmware/**', '.github/workflows/app.yml', '.github/workflows/firmware.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -20,6 +20,24 @@ defaults:
   run:
     working-directory: app
 jobs:
+  firmware:
+    name: Firmware
+    uses: ./.github/workflows/firmware.yml # zizmor: ignore[self-repository] the usual way, which actionlint knows
+  board:
+    name: The firmware on an emulated board
+    needs: firmware
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 24, package-manager-cache: false }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: turtle-firmware, path: app/dist/firmware }
+      - run: npm run firmware
+      - run: npm install --ignore-scripts
+      - run: npm run test:board
   unit:
     name: Unit tests, 100% coverage
     runs-on: ubuntu-latest
@@ -32,6 +50,7 @@ jobs:
       - run: npm test # needs no packages
   ui:
     name: Interface tests in Chromium, 100% coverage
+    needs: firmware
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -42,6 +61,9 @@ jobs:
       - run: npm install --ignore-scripts
       - run: npx playwright install --with-deps chromium
       - run: npm run test:ui
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: turtle-firmware, path: app/dist/firmware }
+      - run: npm run firmware
       - name: Pack the page and the web version, which have just been tested
         run: npm run web && cd dist/web && zip -qrX "../Turtle-Config-$(jq -r .version ../../package.json)-web.zip" .
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -52,7 +74,7 @@ jobs:
           retention-days: 7
   package:
     name: Installer and end-to-end tests
-    needs: [unit, ui]
+    needs: [unit, ui, board]
     strategy:
       fail-fast: false
       matrix:
@@ -68,6 +90,9 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with: { node-version: 24, package-manager-cache: false }
       - run: npm install
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: turtle-firmware, path: app/dist/firmware }
+      - run: npm run firmware
       - run: npm run dist
       - name: Use the packaged app like a person would
         env:
@@ -102,4 +127,4 @@ jobs:
           gh run download "$GITHUB_RUN_ID" --dir installers
           gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --verify-tag --title "Turtle Config $GITHUB_REF_NAME" --notes-file release-notes.md
           gh release edit "$GITHUB_REF_NAME" --notes-file release-notes.md # when it was created by hand
-          gh release upload "$GITHUB_REF_NAME" installers/*/*.dmg installers/*/*.AppImage installers/*/*.exe installers/*/*-web.zip 59-turtle.rules --clobber
+          gh release upload "$GITHUB_REF_NAME" installers/*/*.dmg installers/*/*.AppImage installers/*/*.exe installers/*/*-web.zip installers/turtle-firmware/*.uf2 59-turtle.rules --clobber

@@ -90,6 +90,8 @@ dialog h2 { font-size: 18px; line-height: 1.3; font-weight: 600; margin: 0 0 12p
 dialog p { margin: 0 0 12px; color: var(--muted); }
 dialog .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 16px; color: var(--muted); }
 dialog input { background: var(--well); border: 1px solid transparent; border-radius: 9px; padding: 9px 12px; color: var(--ink); }
+#panel a, dialog a { color: var(--moss); }
+#installer { width: min(520px, 92vw); } #installer progress { width: 100%; height: 10px; margin: 4px 0 14px; accent-color: var(--moss); } #installer .careful { color: var(--ink); font-weight: 600; }
 .row.end { justify-content: flex-end; margin-top: 18px; }
 .button.danger { background: var(--error); border-color: var(--error); color: var(--on-error); }
 .button.danger:hover:not(:disabled) { background: color-mix(in srgb, var(--error) 88%, var(--ink)); }

@@ -62,8 +62,11 @@
       const r = await this.request([CMD.get, 0, 2], [1, 2]);
       if (r[3] !== PROTOCOL || r[5] !== LEDS) throw new KeyboardError(I18n.t('x.firmware'));
       const present = (r[6] << 24 | r[7] << 16 | r[8] << 8 | r[9]) >>> 0;
-      return { protocol: r[3], mac: r[4] === 1, layers: Array.from({ length: PLACES }, (_, i) => i).filter((i) => present >>> i & 1), used: r[10] << 8 | r[11], total: r[12] << 8 | r[13], each: r[14] };
+      return { protocol: r[3], mac: r[4] === 1, layers: Array.from({ length: PLACES }, (_, i) => i).filter((i) => present >>> i & 1), used: r[10] << 8 | r[11], total: r[12] << 8 | r[13], each: r[14], side: String.fromCharCode(r[15]), version: r[16] };
     }
+
+    // The half with the cable restarts in loading mode, ready for board.js.
+    loadingMode() { return this.request([CMD.set, 0, 7, 71, 79], [1, 2]); }
 
     // { place: codes } of these layers.
     async readKeys(places = factoryPlaces) {
@@ -240,6 +243,7 @@
       this.light = { 1: [255], 2: [4], 3: [60], 4: [0, 255] };
       this.colors = Array.from({ length: LEDS }, () => [0x18, 0xC0, 0x58]);
       this.mac = true;
+      this.side = 'L'; this.version = 1; this.loading = false;
       this.saves = 0;
       this.macros = new Uint8Array(2027); // the size of the real one
     }
@@ -260,8 +264,9 @@
       else if (d[1] === 3 && d[0] === CMD.get) d.set(this.light[d[2]], 3);
       else if (d[1] === 0 && d[2] === 2 && d[0] === CMD.get) {
         const places = Object.keys(this.keys), used = places.length * EACH, total = PLACES * EACH, bits = places.reduce((n, i) => n | 1 << i, 0);
-        d.set([PROTOCOL, this.mac ? 1 : 0, LEDS, bits >>> 24, bits >>> 16, bits >>> 8, bits, used >> 8, used, total >> 8, total, EACH], 3);
-      } else if (custom && set && d[2] === 4) this.create(d, refuse);
+        d.set([PROTOCOL, this.mac ? 1 : 0, LEDS, bits >>> 24, bits >>> 16, bits >>> 8, bits, used >> 8, used, total >> 8, total, EACH, this.side.charCodeAt(0), this.version], 3);
+      } else if (custom && set && d[2] === 7) this.loading = true;
+      else if (custom && set && d[2] === 4) this.create(d, refuse);
       else if (custom && set && d[2] === 5) { if (here && d[3] !== 0 && d[3] !== FN) this.remove(d[3]); else refuse(2); }
       else if (custom && d[2] === 6) { if (!here || !isMine(d[3])) refuse(2); else if (set) this.names[d[3]] = d.slice(4, 4 + NAME_BYTES); else d.set(this.names[d[3]], 4); }
       else if (d[1] === 0 && d[2] === 1 && d[3] + d[4] <= LEDS && d[4] <= PER_PACKET) {

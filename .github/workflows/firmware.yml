@@ -1,16 +1,11 @@
 # Tests the firmware in the QMK simulator and, only if it passes, builds the .uf2 of each half.
+# The App workflow runs it, and puts the result inside the app.
 name: Firmware
 on:
-  push:
-    paths: ['firmware/**', '.github/workflows/firmware.yml']
-  pull_request:
-    paths: ['firmware/**', '.github/workflows/firmware.yml']
+  workflow_call:
   workflow_dispatch:
 permissions:
   contents: read
-concurrency:
-  group: firmware-${{ github.ref }}
-  cancel-in-progress: true
 jobs:
   build:
     name: Simulator, 100% of the lines, and build

@@ -1,7 +1,7 @@
 {
   "name": "turtle-config",
   "productName": "Turtle Config",
-  "version": "0.6.4",
+  "version": "0.7.0",
   "description": "Change the keys, lighting and colors of the Turtle Keyboard",
   "author": "Giomar Osorio",
   "license": "SEE LICENSE IN LICENSE",
@@ -12,14 +12,17 @@
     "demo": "electron . --demo",
     "test": "node --test --experimental-test-coverage --test-coverage-include=src/*.js --test-coverage-include=main.js --test-coverage-lines=100 --test-coverage-branches=100 --test-coverage-functions=100 test/unit/*.test.js",
     "test:ui": "node --test test/ui/app.test.js",
+    "test:board": "node --test test/board/board.test.js",
     "test:e2e": "node --test test/e2e/app.test.js",
+    "firmware": "node build/firmware.js",
     "dist": "electron-builder --publish never",
     "web": "node web/build.js"
   },
   "devDependencies": {
     "electron": "45.8.2",
     "electron-builder": "^26.0.0",
-    "playwright": "1.66.0"
+    "playwright": "1.66.0",
+    "rp2040js": "1.4.4"
   },
   "overrides": {
     "minimatch@>=7 <11.0.8": "^11.0.8",

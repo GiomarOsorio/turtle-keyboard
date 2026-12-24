@@ -11,12 +11,13 @@ const T = require('../../src/keyboard.js');
 
 const fresh = () => { const link = new T.DemoLink(); return { link, kb: new T.Keyboard(link) }; };
 
-const FACTORY = [0, 1, 2, 3, 30, 31], INFO = { protocol: 4, mac: true, layers: FACTORY, used: 6 * 188, total: 32 * 188, each: 188 };
+const FACTORY = [0, 1, 2, 3, 30, 31], INFO = { protocol: 4, mac: true, layers: FACTORY, used: 6 * 188, total: 32 * 188, each: 188, side: 'L', version: 1 };
 test('reads the 6 factory layers', async () => {
   const { kb } = fresh();
   assert.deepEqual(await kb.check(), INFO);
   assert.deepEqual(await kb.readKeys(), DATA.factory);
 });
+test('goes into loading mode', async () => { const { link, kb } = fresh(); await kb.loadingMode(); assert.equal(link.loading, true); });
 test('changes one key and nothing else', async () => {
   const { link, kb } = fresh();
   await kb.setKey(3, 7, 4, 0x7E0A);
@@ -139,8 +140,9 @@ test('hid: the browser only offers the Turtle to choose', async () => {
 });
 test('the Linux permission is for the same keyboard that the app looks for', () => {
   const rule = fs.readFileSync(path.join(__dirname, '../../59-turtle.rules'), 'utf8').split('\n').filter((l) => l && !l.startsWith('#'));
-  assert.equal(rule.length, 1); const id = (k) => parseInt(rule[0].match(new RegExp(`ATTRS\\{${k}\\}=="(\\w{4})"`))[1], 16);
+  assert.equal(rule.length, 2); const id = (k) => parseInt(rule[0].match(new RegExp(`ATTRS\\{${k}\\}=="(\\w{4})"`))[1], 16);
   assert.ok(T.isTurtle(new FakeDevice({ vendorId: id('idVendor'), productId: id('idProduct') }))); assert.match(rule[0], /SUBSYSTEM=="hidraw".*TAG\+="uaccess"/);
+  assert.match(rule[1], /^SUBSYSTEM=="usb", ATTR\{idVendor\}=="2e8a", ATTR\{idProduct\}=="0003", .*TAG\+="uaccess"$/); // the RP2040 in loading mode
 });
 test('hid: nothing connected, no WebHID, or a device that does not open', async () => {
   assert.equal(await withHid(undefined, T.search), null);
@@ -262,11 +264,11 @@ test('legends: combinations, unknown codes and odd layouts', () => {
   for (const c of DATA.codes) for (const l of FACTORY) for (const [id] of DATA.layouts.list) { const g = T.legend(c[0], l, id); assert.ok(g.text && g.name, `${c[0]} ${l} ${id}`); if (l !== 3) break; }
 });
 test('works the same when loaded in a page', () => {
-  const files = ['i18n', 'data', 'keyboard', 'effects'].map((f) => require.resolve(`../../src/${f}.js`)), old = files.map((f) => require.cache[f]);
+  const files = ['i18n', 'data', 'keyboard', 'effects', 'board'].map((f) => require.resolve(`../../src/${f}.js`)), old = files.map((f) => require.cache[f]);
   globalThis.window = {}; globalThis.DATA = DATA;
   try {
     files.forEach((f) => { delete require.cache[f]; });
-    require(files[0]); window.LANGUAGES.en = LANGUAGES.en; require(files[2]); require(files[3]);
+    require(files[0]); window.LANGUAGES.en = LANGUAGES.en; require(files[2]); require(files[3]); require(files[4]); assert.ok(window.TurtleBoard.Board);
     assert.equal(window.DATA, DATA); assert.ok(window.Turtle.Keyboard && window.Effects.colorOf); assert.equal(window.Turtle.describe(4).text, 'A');
     delete globalThis.DATA; delete require.cache[files[2]]; delete window.DATA; delete window.I18n; require(files[2]); assert.ok(window.Turtle);
   } finally { delete globalThis.window; delete globalThis.DATA; files.forEach((f, i) => { require.cache[f] = old[i]; }); }

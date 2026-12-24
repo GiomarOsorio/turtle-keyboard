@@ -43,5 +43,11 @@ int refusals;
 void raw_hid_send(uint8_t *data, uint8_t length) {
     refusals++;
 }
+// Counts how many times the keyboard went into loading mode.
+int loadings;
+bool shutdown_kb(bool jump_to_bootloader) {
+    loadings += jump_to_bootloader;
+    return true;
+}
 #define TURTLE_IS_LEFT 1
 #include "keyboards/turtle/turtle.c"

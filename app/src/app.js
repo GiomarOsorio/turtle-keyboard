@@ -467,10 +467,13 @@
   }
 
   // ---------------------------------------------------------------- settings
+  function download(name, content, type) {
+    const a = h('a', { href: URL.createObjectURL(new Blob([content], { type })), download: name });
+    a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  }
   function exportBackup() {
     const backup = { app: 'turtle-config', version: 5, macros: e.macros, layers: e.places.map((place) => ({ place, name: e.names[place] || '', keys: e.keys[place] })), light: e.light, colors: e.colors };
-    const a = h('a', { href: URL.createObjectURL(new Blob([JSON.stringify(backup)], { type: 'application/json' })), download: 'turtle-backup.json' });
-    a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    download('turtle-backup.json', JSON.stringify(backup), 'application/json');
   }
   const validStep = (s) => s && (typeof s.text === 'string' ? !cannotType(s.text).length : s.key !== undefined ? Number.isInteger(s.key) && fitsMacro(s.key) : Number.isInteger(s.wait) && s.wait >= 0 && s.wait <= 60000);
   function checkBackup(c) {
@@ -523,8 +526,74 @@
       h('div', {}, h('section', {}, h('h2', {}, tx('a.backup')), h('p', {}, tx('a.backupText')),
         h('div', { class: 'row' }, button(tx('a.save'), exportBackup, 'primary', { id: 'save' }), button(tx('a.load'), () => file.click()), file)),
       h('section', {}, h('h2', {}, tx('keys')), h('p', {}, changes ? tx('a.changed', { n: changes }) : tx('a.original')), restore)),
-      h('div', {}, appearancePicker()),
+      h('div', {}, appearancePicker(), e.demo ? null : firmwareSection()),
       h('section', { class: 'wide' }, h('h2', {}, tx('q.mine')), h('p', {}, tx('a.myText')), languageSwitches())));
+  }
+
+  // ---------------------------------------------------------------- firmware
+  const Boards = window.TurtleBoard;
+  let firmware = null; // it comes in its own file, which is missing in a copy of the code
+  document.head.append(h('script', { src: 'firmware.js', defer: true, onload: () => { firmware = window.TURTLE_FIRMWARE; drawPanel(true); } }));
+  let patience = 0; // the first start is slow: until this moment, errors are tried again
+  const halfName = (side) => tx(side === 'L' ? 'f.left' : 'f.right');
+  const installButton = () => button(tx('f.install'), installFirmware, '', { id: 'install' });
+  function firmwareSection() {
+    const { version, side } = e.space || {};
+    return h('section', {}, h('h2', {}, tx('f.title')), h('p', {}, tx('f.text')),
+      e.phase === 'ready' && version ? h('p', { id: 'version' }, tx('f.version', { half: halfName(side), n: version }), ' ', firmware && version < firmware.version ? h('b', {}, tx('f.new', { n: firmware.version })) : tx('f.latest')) : null,
+      firmware ? h('div', { class: 'row' }, installButton(), h('a', { href: 'https://github.com/GiomarOsorio/turtle-keyboard/tree/main/firmware', target: '_blank', rel: 'noreferrer' }, tx('f.source'))) : h('p', {}, tx('f.missing')));
+  }
+  // One window with several steps: which half, wait for its board, check it, install.
+  function installFirmware() {
+    let board = null, step = 0, untouched = false;
+    // A board that was only looked at goes back to what it was doing.
+    const leave = async () => { const b = board, back = untouched; step++; board = null; untouched = false; if (back) await b.restart(); if (b) b.close(); };
+    const d = h('dialog', { id: 'installer', 'aria-label': tx('f.install'), onclose: () => { leave(); d.remove(); } });
+    const close = () => button(tx('f.close'), () => d.close());
+    const show = (title, ...body) => d.replaceChildren(h('h2', {}, title), ...body.filter(Boolean));
+    const text = (...parts) => h('p', {}, ...parts);
+    const row = (...buttons) => h('div', { class: 'row end' }, ...buttons);
+
+    function which() {
+      const known = e.phase === 'ready' && ['L', 'R'].includes(e.space.side);
+      show(tx('f.which'), text(tx('f.whichText')), row(close(), ...(known ? [e.space.side] : ['L', 'R']).map((side) => button(halfName(side), () => wait(side), 'primary', { 'data-side': side }))));
+    }
+    async function wait(side) {
+      leave(); const mine = step;
+      const found = (b) => { if (b && mine === step) { board = b; check(side); } else if (b) b.close(); };
+      const file = () => download(side === 'L' ? 'turtle-left.uf2' : 'turtle-right.uf2', Boards.uf2(Boards.bytesOf(firmware[side])), 'application/octet-stream');
+      show(tx('f.wait'), text(tx('f.waitText')),
+        WEB && navigator.usb ? text(tx('f.chooseText')) : null, text(tx('f.fileText')),
+        row(close(), button(tx('f.file'), file, '', { id: 'file' }), WEB && navigator.usb ? button(tx('f.choose'), async () => found(await Boards.choose()), 'primary', { id: 'pickBoard' }) : null));
+      if (e.phase === 'ready' && !e.demo) await e.kb.loadingMode().catch(() => {}); // if it cannot, there is the button of the board
+      while (mine === step) { found(await Boards.find()); await new Promise((r) => { setTimeout(r, 500); }); }
+    }
+    async function check(side) {
+      step++;
+      try {
+        await board.open(); const { size, firmware: old } = await board.inspect(); untouched = true;
+        show(tx('f.ready'), text(size ? tx('f.board', { mb: size / 1048576 }) : tx('f.empty')),
+          size ? text(old ? tx('f.version', { half: halfName(old.side), n: old.version }) : tx('f.other')) : null,
+          old && old.side !== side ? h('p', { class: 'careful' }, tx('f.swap')) : null,
+          row(close(), button(tx('f.go', { half: halfName(side) }), () => install(side), 'primary', { id: 'go' })));
+      } catch (x) { failed(x, side); }
+    }
+    async function install(side) {
+      const bar = h('progress', { max: 1, value: 0, 'aria-label': tx('f.installing') });
+      show(tx('f.installing'), bar, text(tx('f.dont'))); d.setAttribute('closedby', 'none'); untouched = false; // Escape does nothing
+      try {
+        await board.install(Boards.bytesOf(firmware[side]), (n) => { bar.value = n; }); await board.restart();
+        patience = Date.now() + 20000; show(tx('f.done'), text(tx('f.doneText')), row(close()));
+      } catch (x) { failed(x, side); }
+      d.removeAttribute('closedby'); leave();
+    }
+    function failed(x, side) {
+      const linux = x.reason === 'open' && navigator.platform.startsWith('Linux');
+      show(tx('f.failed'), text(x.reason ? tx('f.' + x.reason) : x.message),
+        linux ? text(tx('f.linux'), WEB ? h('a', { href: '59-turtle.rules', download: '59-turtle.rules' }, ' 59-turtle.rules') : null) : null,
+        row(close(), button(tx('f.retry'), () => wait(side), 'primary', { id: 'retry' })));
+    }
+    document.body.append(d); which(); d.showModal();
   }
   function appearancePicker() {
     return [h('section', {}, h('h2', {}, tx('a.language')), list(window.I18n.current, window.I18n.list, setLanguage, { id: 'language', 'aria-label': tx('a.language') })),
@@ -549,13 +618,13 @@
     const p = $('#panel'), before = keep ? [...p.querySelectorAll('.options, .groups')].map((n) => n.scrollTop) : [];
     p.replaceChildren();
     if (e.phase !== 'ready') {
-      if (e.view === 'settings') return p.append(h('div', { class: 'settings' }, appearancePicker().map((x) => h('div', {}, x))));
+      if (e.view === 'settings') return p.append(h('div', { class: 'settings' }, [...appearancePicker(), firmwareSection()].map((x) => h('div', {}, x))));
       const searching = e.phase === 'searching', bad = e.phase === 'error';
       return p.append(h('div', { class: 'empty' }, h('h2', {}, tx(searching ? 'v.searching' : bad ? 'v.error' : 'v.none')),
         h('p', {}, bad ? e.error : tx(!WEB ? 'v.noneText' : navigator.hid ? 'v.webText' : 'v.browser')),
         bad && navigator.platform.startsWith('Linux') ? h('p', {}, tx('v.permission'), WEB ? h('a', { href: '59-turtle.rules', download: '59-turtle.rules' }, ' 59-turtle.rules') : null) : null,
         searching ? null : h('div', { class: 'row' }, !WEB ? button(tx('v.again'), connect, 'primary', { id: 'again' }) : navigator.hid ? button(tx('v.connect'), async () => { await window.Turtle.choose(); connect(); }, 'primary', { id: 'connect' }) : null,
-          button(tx('v.tryDemo'), useDemo, '', { id: 'tryDemo' }))));
+          button(tx('v.tryDemo'), useDemo, '', { id: 'tryDemo' }), firmware ? installButton() : null)));
     }
     ({ keys: keysPanel, macros: macrosPanel, light: lightPanel, colors: colorsPanel, settings: settingsPanel })[e.view](p);
     [...p.querySelectorAll('.options, .groups')].forEach((n, i) => { n.scrollTop = before[i] || 0; });
@@ -600,7 +669,7 @@
   }
   setInterval(async () => { // the detected computer can change with Fn + Q
     if (e.demo || connecting) return;
-    if (e.phase === 'none' && navigator.hid && (await navigator.hid.getDevices()).some(window.Turtle.isTurtle)) return connect();
+    if ((e.phase === 'none' || (e.phase === 'error' && Date.now() < patience)) && navigator.hid && (await navigator.hid.getDevices()).some(window.Turtle.isTurtle)) return connect();
     if (e.phase !== 'ready') return;
     try { const i = await e.kb.check(); if (String(i.layers) !== String(e.places)) await readLayers(i); else if (i.mac !== e.mac) { e.mac = i.mac; drawStatus(); } } catch (_) { /* reported when it is used */ }
   }, 2500);

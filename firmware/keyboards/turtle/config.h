@@ -1,5 +1,9 @@
 #pragma once
 
+// Version of this firmware, from 1 to 255. Raise it with every change that goes to the keyboard: that is how
+// Turtle Config knows that there is a new one.
+#define TURTLE_FIRMWARE 1
+
 // Double tap on the RESET button of the YD-RP2040: enters loading mode.
 #define RP2040_BOOTLOADER_DOUBLE_TAP_RESET
 #define RP2040_BOOTLOADER_DOUBLE_TAP_RESET_TIMEOUT 500U

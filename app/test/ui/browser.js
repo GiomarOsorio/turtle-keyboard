@@ -5,6 +5,7 @@ const http = require('node:http');
 const os = require('node:os');
 const { chromium } = require('playwright');
 const build = require('../../web/build.js');
+const { fakeBoard, fakeProgram } = require('../fake-board.js');
 
 const SRC = path.join(__dirname, '../../src'), INDEX = 'file://' + path.join(SRC, 'index.html'), APP = path.join(SRC, 'app.js');
 
@@ -22,6 +23,7 @@ function fakeHid() {
       if (!state.sim) { state.sim = new window.Turtle.DemoLink(); state.sim.mac = false; }
       state.sim.onReceive = (d) => this.dispatchEvent(Object.assign(new Event('inputreport'), { data: new DataView(d.buffer) }));
       await state.sim.send(new Uint8Array(bytes));
+      if (state.sim.loading) { state.sim.loading = false; setTimeout(() => { state.unplug(); state.board = window.fakeBoard({ content: state.program }); }, 20); }
     }
   }
   const hid = Object.assign(new EventTarget(), { getDevices: async () => (state.present ? [device ||= new Device()] : []),
@@ -30,6 +32,10 @@ function fakeHid() {
   const fire = (type, d) => hid.dispatchEvent(Object.assign(new Event(type), { device: d }));
   state.plug = () => { state.present = true; device = new Device(); fire('connect', device); };
   state.unplug = () => { const d = device; state.present = false; device = null; fire('disconnect', d); };
+  // Its boards in loading mode, over WebUSB. On the web they are not seen until they are chosen.
+  const usb = { getDevices: async () => (state.board && !state.hidden ? [state.board] : []),
+    requestDevice: async () => { if (!state.board) throw new Error('cancelled'); state.hidden = false; return state.board; } };
+  Object.defineProperty(navigator, 'usb', { get: () => (state.noUsb ? undefined : usb), configurable: true });
   state.foreign = (type) => fire(type, { vendorId: 1, productId: 1, collections: [] });
 }
 
@@ -38,7 +44,7 @@ const TYPES = { html: 'text/html', js: 'text/javascript', css: 'text/css', jpg: 
 let site;
 async function web() {
   if (site) return site;
-  const root = build(fs.mkdtempSync(path.join(os.tmpdir(), 'turtle-web-'))), dir = path.join(root, 'program');
+  const root = build(fs.mkdtempSync(path.join(os.tmpdir(), 'turtle-web-')), FIRMWARE), dir = path.join(root, 'program');
   const server = http.createServer((req, res) => {
     const name = path.normalize(new URL(req.url, 'http://x').pathname).replace(/\/$/, '/index.html');
     fs.readFile(path.join(root, name), (error, data) => { res.writeHead(error ? 404 : 200, { 'Content-Type': TYPES[name.split('.').pop()] || 'text/plain' }); res.end(data); });
@@ -47,16 +53,22 @@ async function web() {
   return site = { url: `http://127.0.0.1:${server.address().port}/program/`, dir, close: () => { server.closeAllConnections(); server.close(); fs.rmSync(root, { recursive: true, force: true }); } };
 }
 
+// The firmware of the tests is one version ahead of the fake keyboard.
+const base64 = (x) => Buffer.from(x).toString('base64');
+const FIRMWARE = `window.TURTLE_FIRMWARE = ${JSON.stringify({ version: 2, L: base64(fakeProgram('L', 2)), R: base64(fakeProgram('R', 2)) })};`;
+
 let browser;
 const source = fs.readFileSync(APP, 'utf8'), hit = new Uint8Array(source.length);
 
-async function open({ hash = '', init, plugged = true, hid = true, onWeb = false, ...options } = {}) {
+async function open({ hash = '', init, plugged = true, hid = true, onWeb = false, firmware = true, ...options } = {}) {
   browser ||= await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME, args: ['--no-sandbox'] } : {});
   const context = await browser.newContext({ viewport: { width: 1240, height: 800 }, locale: 'en-US', colorScheme: 'light', ...options });
+  await context.addInitScript({ content: `window.fakeBoard = ${fakeBoard}; window.fakeProgram = ${fakeProgram};` });
   if (hid) await context.addInitScript(fakeHid);
   if (hid && plugged) await context.addInitScript(() => { window.turtle.present = true; });
   if (init) await context.addInitScript(init);
   const start = onWeb ? (await web()).url : INDEX;
+  if (!onWeb) await context.route(/\/firmware\.js$/, (r) => r.fulfill({ contentType: 'text/javascript', body: firmware ? FIRMWARE : 'window.TURTLE_FIRMWARE = null;' }));
   const page = await context.newPage(), errors = [], requests = [];
   page.on('pageerror', (e) => errors.push(String(e))); page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
   page.on('request', (r) => { if (!/^(file|blob|data):/.test(r.url()) && !(onWeb && r.url().startsWith(new URL(start).origin))) requests.push(r.url()); });

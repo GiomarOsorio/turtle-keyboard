@@ -3,6 +3,8 @@
 VIA_ENABLE = yes
 WS2812_DRIVER_REQUIRED = yes
 RGB_MATRIX_CUSTOM_KB = yes
+# VIA erases the saved keys and macros when the build date changes. Without a date, a new firmware keeps them.
+VERSION_H_FLAGS := --skip-all
 
 ifeq ($(strip $(SIDE)),left)
     OPT_DEFS += -DTURTLE_IS_LEFT=1

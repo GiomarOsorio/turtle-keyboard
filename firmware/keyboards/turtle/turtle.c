@@ -57,9 +57,11 @@ const rgb_matrix_driver_t rgb_matrix_driver = {
 //   value 1: [first LED, how many (9 at most), red, green, blue, red, ...]
 //   value 2: read only: [version of this protocol, 1 on a Mac, total LEDs, layers that exist (4 bytes, the last one has
 //            layers 0 to 7), bytes in use by the layers (2), bytes for layers (2), bytes of one layer (1)]
+//     Then: which half this is ('L' or 'R'), version of the firmware
 //   value 4: write only: create a layer: [place, or 255 for the first free one, name (20 bytes)]. Answers the place in byte 24.
 //   value 5: write only: delete a layer: [place]
 //   value 6: name of a layer: [place, name (20 bytes)]
+//   value 7: write only: loading mode of the half with the USB: ['G', 'O']
 // Everything that is refused comes back with 255 in the first byte and the reason in the last one.
 #define TURTLE_PROTOCOL 4
 #define TURTLE_PER_PACKET 9
@@ -69,6 +71,18 @@ uint8_t turtle_colors[RGB_MATRIX_LED_COUNT][3];
 bool    turtle_mac;
 
 static uint32_t layers_present = FACTORY_LAYERS;
+
+// Turtle Config looks for this in the memory of a board in loading mode, to know which half it is and its version.
+#define TURTLE_ID "TurtleKeyboardFirmware:"
+static const volatile struct {
+    char    mark[sizeof(TURTLE_ID) - 1];
+    char    side;
+    uint8_t version;
+} turtle_id = {TURTLE_ID, TURTLE_IS_LEFT ? 'L' : 'R', TURTLE_FIRMWARE};
+
+// Loading mode waits a moment, so that the answer gets to the computer.
+static uint16_t loading_since = 0;
+static bool     loading       = false;
 
 // Order in the memory of the keyboard.
 #define COLORS_AT 0
@@ -193,8 +207,13 @@ void via_custom_value_command_kb(uint8_t *data, uint8_t length) {
         put16(&value[7], __builtin_popcountl(layers_present) * BYTES_PER_LAYER);
         put16(&value[9], (FN + 1) * BYTES_PER_LAYER);
         value[11] = BYTES_PER_LAYER;
+        value[12] = turtle_id.side;
+        value[13] = turtle_id.version;
     } else if (data[2] == 4 && set) {
         create_command(data, length);
+    } else if (data[2] == 7 && set && value[0] == 'G' && value[1] == 'O') {
+        loading       = true;
+        loading_since = timer_read();
     } else if (data[2] == 5 && set && layer_exists(value[0]) && value[0] != BASE && value[0] != FN) {
         delete_layer(value[0]);
     } else if (data[2] == 6 && set && layer_exists(value[0]) && layer_is_free_place(value[0])) {
@@ -276,6 +295,10 @@ void keyboard_post_init_kb(void) {
 // The half with USB keeps sending the colors and the computer to the other one, 9 LEDs every 40 ms.
 // That way they stay equal even if the TRRS cable is plugged in later.
 void housekeeping_task_kb(void) {
+    if (loading && timer_elapsed(loading_since) > 100) {
+        loading = false;
+        reset_keyboard();
+    }
 #ifdef SPLIT_KEYBOARD
     static uint16_t last_sent = 0;
     static uint8_t  next = 0;

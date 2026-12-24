@@ -1,4 +1,5 @@
-# Lets Turtle Config talk to the keyboard without being an administrator.
+# Lets Turtle Config talk to the keyboard, and to its boards in loading mode, without being an administrator.
 #   sudo cp 59-turtle.rules /etc/udev/rules.d/
 #   sudo udevadm control --reload-rules && sudo udevadm trigger
 KERNEL=="hidraw*", SUBSYSTEM=="hidraw", ATTRS{idVendor}=="feed", ATTRS{idProduct}=="7654", MODE="0660", TAG+="uaccess"
+SUBSYSTEM=="usb", ATTR{idVendor}=="2e8a", ATTR{idProduct}=="0003", MODE="0660", TAG+="uaccess"

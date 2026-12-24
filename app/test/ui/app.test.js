@@ -5,6 +5,8 @@ const os = require('node:os');
 const path = require('node:path');
 const { open, close, web, uncovered, percent } = require('./browser.js');
 const DATA = require('../../src/data.js');
+const { programOf } = require('../../build/firmware.js');
+const { fakeProgram } = require('../fake-board.js');
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'turtle-'));
 // Each test opens its own page, and none may log an error or touch the network.
@@ -423,6 +425,71 @@ ui('web: it can be installed', { onWeb: true }, async (page) => {
   const { icons, start_url: start } = await page.evaluate(async () => (await fetch(document.querySelector('link[rel=manifest]').href)).json());
   assert.equal(start, './'); assert.deepEqual(await page.evaluate(async (src) => { const i = new Image(); i.src = src; await i.decode(); return `${i.width}x${i.height}`; }, icons[0].src), icons[0].sizes);
 });
+// ---- Firmware
+const step = (page, re) => until(page, (r) => new RegExp(r).test(document.querySelector('#installer h2')?.textContent), re.source);
+const says = async (page, re) => assert.match(await page.innerText('#installer'), re);
+const installed = (page, side) => page.evaluate((s) => { const p = window.fakeProgram(s, 2); return p.every((x, i) => window.turtle.board.mem[i] === x) && window.turtle.board.restarted && !window.turtle.board.opened; }, side);
+ui('firmware: updates the half that is connected, and finds it again', {}, async (page) => {
+  await status(page, 'Connected to Linux'); await view(page, 3); assert.match(await page.innerText('#version'), /Left half: version 1\. Version 2 is available/);
+  await page.evaluate(() => { window.turtle.program = window.fakeProgram('L', 1); });
+  await page.click('#install'); await step(page, /Which half/); assert.equal(await page.locator('[data-side]').count(), 1); await page.click('[data-side=L]');
+  await step(page, /Ready to install/); await status(page, 'No keyboard'); await says(page, /RP2040 chip and 2 MB of memory: it fits[^]*Left half: version 1/); assert.equal(await page.locator('.careful').count(), 0);
+  await page.evaluate(() => { const s = window.turtle; s.board.tamper = (what, id) => (what === 'in' && id === 5 ? new Promise((r) => { s.go = () => { s.board.tamper = () => undefined; r(); }; }) : undefined); }); // stops in the middle
+  await page.click('#go'); await step(page, /Installing/); await until(page, () => window.turtle.go); await page.keyboard.press('Escape'); await page.keyboard.press('Escape'); assert.equal(await page.isVisible('#installer progress'), true);
+  await page.evaluate(() => window.turtle.go()); await step(page, /Firmware installed/); assert.equal(await installed(page, 'L'), true);
+  // The first start is slow: the first try fails, and it tries again by itself.
+  await page.evaluate(() => { const s = window.turtle; s.board = null; s.sim.version = 2; s.openError = 'starting'; s.plug(); setTimeout(() => { s.openError = null; }, 1500); });
+  await status(page, 'Connected to Linux'); await page.click('#installer >> text=Close'); await count(page, '#installer', 0); assert.match(await page.innerText('#version'), /version 2\. It is the latest/);
+});
+ui('firmware: a new board, from the first screen', { plugged: false }, async (page) => {
+  await status(page, 'No keyboard'); await page.click('#install'); assert.equal(await page.locator('[data-side]').count(), 2); await page.click('[data-side=R]'); await step(page, /Looking for the board/); await says(page, /BOOT button/); assert.equal(await page.locator('#pickBoard').count(), 0);
+  const [download] = await Promise.all([page.waitForEvent('download'), page.click('#file')]); assert.equal(download.suggestedFilename(), 'turtle-right.uf2');
+  const file = path.join(tmp, 'right.uf2'); await download.saveAs(file); assert.deepEqual(programOf(fs.readFileSync(file), 'right'), fakeProgram('R', 2));
+  await page.evaluate(() => { window.turtle.board = window.fakeBoard(); }); await step(page, /Ready to install/); await says(page, /empty memory[^]*Install: Right half/);
+  await page.click('#go'); await step(page, /Firmware installed/); assert.equal(await installed(page, 'R'), true); await page.keyboard.press('Escape'); await count(page, '#installer', 0);
+  await page.evaluate(() => { window.turtle.board = null; }); await page.click('#install'); await page.click('[data-side=L]'); const [left] = await Promise.all([page.waitForEvent('download'), page.click('#file')]); assert.equal(left.suggestedFilename(), 'turtle-left.uf2');
+});
+ui('firmware: warns before changing the side or erasing another program', { plugged: false }, async (page) => {
+  await status(page, 'No keyboard'); await view(page, 3); assert.equal(await page.locator('#version').count(), 0);
+  for (const [program, text, careful] of [['R', /Right half: version 7[^]*firmware of the other half/, 1], ['X', /another program, which will be erased/, 0]]) {
+    await page.evaluate((s) => { window.turtle.board = window.fakeBoard({ content: window.fakeProgram(s, 7), size: 16 * 1048576 }); }, program);
+    await page.click('#install'); await page.click('[data-side=L]'); await step(page, /Ready to install/); await says(page, text); await says(page, /16 MB/); assert.equal(await page.locator('.careful').count(), careful);
+    await page.click('#installer >> text=Close'); await count(page, '#installer', 0); await until(page, () => window.turtle.board.restarted && !window.turtle.board.opened); // back to its program
+    assert.equal(await page.evaluate((s) => window.fakeProgram(s, 7).every((x, i) => window.turtle.board.mem[i] === x), program), true);
+  }
+});
+ui('firmware: says why a board cannot take it, and tries again', { plugged: false }, async (page) => {
+  await page.evaluate(() => Object.defineProperty(navigator, 'platform', { value: 'Linux x86_64' })); await status(page, 'No keyboard'); await page.click('#install');
+  const put = (options, broken) => page.evaluate(([o, b]) => { const d = window.turtle.board = window.fakeBoard(o); if (b) d.tamper = (what, id) => { if (what === b[0] && id === b[1]) throw new Error('broken'); }; }, [options, broken]);
+  await put({ productId: 0xF }); await page.click('[data-side=L]'); await step(page, /not installed/); await says(page, /does not have an RP2040 chip/);
+  await put({ size: 1048576, content: [1, 2, 3] }); await page.click('#retry'); await step(page, /not installed/); await says(page, /less than 2 MB/);
+  await put({}, ['open', 0]); await page.click('#retry'); await step(page, /not installed/); await says(page, /could not be opened[^]*59-turtle\.rules/);
+  await put({}, ['out', 5]); await page.click('#retry'); await step(page, /Ready/); await page.click('#go'); await step(page, /not installed/); await says(page, /connection with the board was lost[^]*not damaged/);
+  await page.evaluate(() => { const d = window.turtle.board = window.fakeBoard(); d.tamper = (what, id) => { if (what === 'in' && id === 5) d.mem[17000] = 0; }; }); await page.click('#retry'); await step(page, /Ready/); await page.click('#go'); await step(page, /not installed/); await says(page, /not what was sent/);
+  await page.evaluate(() => { window.turtle.board = window.fakeBoard(); window.TurtleBoard.Board.prototype.inspect = () => { throw new Error('strange'); }; }); await page.click('#retry'); await step(page, /not installed/); await says(page, /strange/);
+});
+ui('firmware: closing while it looks for the board stops looking', { plugged: false }, async (page) => {
+  await status(page, 'No keyboard'); await page.click('#install'); await page.click('[data-side=L]'); await step(page, /Looking/);
+  await page.evaluate(() => { const s = window.turtle; window.TurtleBoard.find = undefined; s.board = window.fakeBoard(); document.querySelector('#installer').close(); }); await page.waitForTimeout(900);
+  assert.equal(await page.evaluate(() => window.turtle.board.opened), false);
+  // The answer arrives after the window was closed.
+  await page.evaluate(() => { const s = window.turtle; s.late = { closed: 0, close() { this.closed++; } }; window.TurtleBoard.find = () => new Promise((r) => { s.answer = () => r(s.late); }); });
+  await page.click('#install'); await page.click('[data-side=L]'); await until(page, () => window.turtle.answer); await page.keyboard.press('Escape'); await count(page, '#installer', 0); await page.evaluate(() => window.turtle.answer()); await until(page, () => window.turtle.late.closed === 1);
+});
+ui('firmware: a keyboard that does not say its half can still be updated', { init: () => { addEventListener('DOMContentLoaded', () => { window.turtle.sim = Object.assign(new window.Turtle.DemoLink(), { mac: false, side: '\0', version: 0 }); }); } }, async (page) => {
+  await status(page, 'Connected to Linux'); await view(page, 3); assert.equal(await page.locator('#version').count(), 0); await page.click('#install'); assert.equal(await page.locator('[data-side]').count(), 2);
+  await page.evaluate(() => { const send = window.Turtle.DemoLink.prototype.send; window.turtle.sim.send = function (p) { if (p[0] === 7 && p[2] === 7) p = Uint8Array.from([7, 0, 99]); return send.call(this, p); }; }); // it does not know the command
+  await page.click('[data-side=R]'); await step(page, /Looking/); await page.evaluate(() => { window.turtle.unplug(); window.turtle.board = window.fakeBoard(); }); await step(page, /Ready/);
+});
+ui('firmware: a copy of the app without it says so', { firmware: false }, async (page) => { await status(page, 'Connected to Linux'); await view(page, 3); assert.match(await page.innerText('#panel'), /does not include the firmware/); assert.equal(await page.locator('#install').count(), 0); });
+ui('web: you choose the board, and without WebUSB you save the file', { onWeb: true, plugged: false }, async (page) => {
+  await page.click('#install'); await page.evaluate(() => { window.turtle.hidden = true; }); await page.click('[data-side=L]'); await step(page, /Looking/); await says(page, /RP2 Boot/);
+  await page.click('#pickBoard'); await page.waitForTimeout(200); await step(page, /Looking/); // nothing was chosen
+  await page.evaluate(() => { Object.defineProperty(navigator, 'platform', { value: 'Linux x86_64' }); window.turtle.board = window.fakeBoard(); window.turtle.board.tamper = (what) => { if (what === 'open') throw new Error('denied'); }; }); await page.click('#pickBoard'); await step(page, /not installed/);
+  assert.equal(await page.getAttribute('#installer a', 'href'), '59-turtle.rules');
+  await page.evaluate(() => { window.turtle.board = null; window.turtle.noUsb = true; }); await page.click('#retry'); await step(page, /Looking/); assert.deepEqual([await page.locator('#pickBoard').count(), await page.locator('#file').count()], [0, 1]);
+});
+
 test('100% of app.js is covered', () => {
   const left = uncovered();
   console.log(`# app.js coverage: ${percent().toFixed(2)}%`);
