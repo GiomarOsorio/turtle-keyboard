@@ -1,6 +1,8 @@
 # Turtle Keyboard
 
-Teclado partido de 76 teclas, impreso en 3D, con teclas hundidas, apoyapalmas, soporte plegable y luz RGB por tecla.
+Teclado partido de 76 teclas, impreso en 3D, con forma de caparazón de tortuga. Se diseñó a partir de estudios sobre la
+postura de muñeca, antebrazo y codo, pensando en el túnel carpiano y el túnel cubital. Tiene teclas hundidas,
+apoyapalmas planos, soporte plegable y luz RGB por tecla.
 Viene con Programmer Dvorak, para Mac y Linux. [In English](README.md)
 
 ![Turtle Config, claro y oscuro](docs/img/app.png)
@@ -11,9 +13,27 @@ Viene con Programmer Dvorak, para Mac y Linux. [In English](README.md)
 | Carpeta | Qué trae |
 |---|---|
 | [`3d/`](3d) | Archivos STL. Imprime uno de cada uno, y 8 de `bisagra.stl` |
-| [`docs/`](docs) | Diagrama de conexión, lista de compras y [guía de armado](docs/armado.es.md) |
+| [`docs/`](docs) | [Ergonomía y evidencia](docs/ergonomia.es.md). Diagrama de conexión, lista de compras y [guía de armado](docs/armado.es.md) |
 | [`firmware/`](firmware) | Firmware QMK para dos YD-RP2040 ([guía](firmware/README.es.md)) |
 | [`app/`](app) | Turtle Config: cambia teclas, luz y colores, en 16 idiomas |
+
+## Ergonomía
+
+![Las dos mitades y el soporte plegable](docs/img/vistas.png)
+
+| Característica | Valor | Por qué |
+|---|---|---|
+| Mitades | Separadas, giradas de 10 a 12,5° cada una | Muñecas más rectas de lado a lado |
+| Inclinación lateral | 8, 14 o 20° | 14° dio la postura más neutra entre seis teclados estudiados |
+| Pendiente de la fila central | 0° | La muñeca se dobla menos hacia atrás |
+| Apoyapalmas | 2° | Sigue a las teclas, así no dobla la muñeca |
+| Modificadores | También en los pulgares, con un toque | Menos trabajo para el meñique (razonamiento, sin probar) |
+
+**[Lee la evidencia, cómo ajustarlo y las 19 referencias](docs/ergonomia.es.md).**
+
+No es un dispositivo médico. Nadie lo ha probado con personas, y las revisiones no han demostrado que los teclados
+ergonómicos traten el túnel carpiano. Para el túnel cubital importa más la posición del codo que el teclado. Consulta a un
+profesional si tienes adormecimiento, hormigueo o debilidad.
 
 ## Idiomas
 

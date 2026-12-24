@@ -4,10 +4,10 @@ Cantidad a imprimir: 1 de cada archivo de 3d/, y 8 de bisagra.stl.
 
 ## PIEZAS POR MITAD (no uses "reflejar": cada mitad tiene su archivo)
 
-      cubierta   193 x 210 mm   teclas hundidas y apoyapalmas; 38 encajes Plum Twist
-      casco      193 x 210 mm   mitad de abajo; USB-C y TRRS atrás, y cuna de la RP2040
-      base       150 x 190 mm   marco que queda en la mesa
-      puntal     45 x 80 mm     pata que fija el ángulo
+      cubierta   212 x 225 mm   teclas hundidas y apoyapalmas; 38 encajes Plum Twist
+      casco      208 x 222 mm   mitad de abajo; USB-C y TRRS atrás, y cuna de la RP2040
+      base       159 x 208 mm   marco que queda en la mesa
+      puntal     43 x 80 mm     pata que fija el ángulo
       bisagra    x4 por mitad (8 en total), la misma pieza para los dos lados
 
 ## IMPRESIÓN (cama de 256 x 256 mm)
@@ -30,7 +30,7 @@ Cantidad a imprimir: 1 de cada archivo de 3d/, y 8 de bisagra.stl.
 
 ## SOPORTE
 
-Posiciones: plegado, 10, 16 y 20 grados. Levanta la mitad por el lado del
+Posiciones: plegado, 8, 14 y 20 grados. Empieza en 8; 14 es el valor estudiado (mira ergonomia.es.md). Levanta la mitad por el lado del
 pulgar, abre el puntal y métela en el par de ranuras del ángulo que quieras.
 Los pasadores M3 x 25 se enroscan en el plástico: apriétalos solo hasta que la
 bisagra gire sin juego.
@@ -55,7 +55,7 @@ la abertura y luego baja la placa a su cuna.
 Con Programmer Dvorak, las letras de un juego QWERTY no coinciden. En perfil OEM
 cada fila tiene otra altura, así que no se pueden reubicar bien. En un perfil
 uniforme, como DSA, sí.
-72 de 1u y 4 de 2u. Perfiles comprobados: OEM, DCS, Cherry y DSA. Para que se
+72 de 1u y 4 de 2u. Perfiles comprobados en la forma anterior: OEM, DCS, Cherry y DSA. Para que se
 iluminen las letras deben ser translúcidas. NO uses 1.25u en la columna exterior:
 choca con la cubierta. Los switches de 2u van girados 90 grados: comprueba que
 la cruz de esas keycaps entre.
@@ -67,14 +67,14 @@ la cruz de esas keycaps entre.
 
 ## COMPROBADO EN LA COMPUTADORA
 
-- RP2040: 0,5 mm libres hasta el casco, 0,8 mm hasta la cubierta y 2,3 mm bajo
-   los encajes. TRRS: 1,3 mm o más por todos lados. Los dos cables (13 x 8 mm y
-   8 mm) caben a la vez, con 6 mm entre sus cabezas.
-- Tecla a fondo hasta la cubierta: 1,2 mm con DSA. Con OEM, DCS o Cherry de 1u,
-   entre 0,4 y 1,3 mm, según cuánto baje cada keycap (modelos genéricos). Las 76 placas tienen lugar para
+- RP2040: 0,26 mm libres en el punto más justo, la punta del USB. Es poco: prueba que entre antes de atornillar.
+- Encajes y PCB hasta el casco: 2,6 mm o más para los cables.
+- Tecla a fondo hasta la cubierta: 1,2 mm. Los perfiles OEM, DCS y Cherry no se volvieron a medir con esta forma. Las 76 placas tienen lugar para
    entrar (6,1 mm) y girar.
-- Sin choques entre piezas plegado y a 10, 16 y 20 grados.
-- Base y puntal con 10 kg apoyados en el apoyapalmas: factores estimados 2,7 y
-   2,8 (se pedía 2). No incluye golpes, calor, tornillos ni vuelco.
+- Sin choques entre piezas plegado y a 8, 14 y 20 grados. No se comprobó el movimiento entre una posición y otra.
+- Base y puntal con 10 kg apoyados en el apoyapalmas: factores estimados 2,1 a 2,3 y
+   2,1 a 8 y 14 grados (se pedía 2). No se calculó a 20 grados. No incluye golpes, calor ni tornillos.
+- Vuelco: con cerca de 1 kg en el borde exterior, la mitad se puede levantar. No te recargues ahí.
+- La malla de la cubierta tiene pliegues diminutos: revísala capa por capa en el laminador.
 
 NO probado con piezas reales. Pide a alguien con experiencia que lo revise.

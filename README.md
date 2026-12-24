@@ -1,6 +1,8 @@
 # Turtle Keyboard
 
-A split, 76-key, 3D-printed keyboard with sunken keys, built-in palm rests, a folding stand and per-key RGB.
+A split, 76-key, 3D-printed keyboard shaped like a turtle shell. It is designed around research on wrist, forearm and elbow
+posture, with carpal tunnel and cubital tunnel syndrome in mind. It has sunken keys, flat palm rests, a folding stand and
+per-key RGB.
 Programmer Dvorak by default, on Mac and Linux. [En español](README.es.md)
 
 ![Turtle Config, light and dark](docs/img/app.png)
@@ -11,9 +13,27 @@ Programmer Dvorak by default, on Mac and Linux. [En español](README.es.md)
 | Folder | What is inside |
 |---|---|
 | [`3d/`](3d) | STL files. Print one of each, and 8 of `bisagra.stl` |
-| [`docs/`](docs) | Wiring diagram, shopping list and assembly guide (in Spanish) |
+| [`docs/`](docs) | [Ergonomics and evidence](docs/ergonomics.md). Wiring diagram, shopping list and assembly guide (in Spanish) |
 | [`firmware/`](firmware) | QMK firmware for two YD-RP2040 boards ([guide in Spanish](firmware/README.es.md)) |
 | [`app/`](app) | Turtle Config: change keys, lighting and colors, in 16 languages |
+
+## Ergonomics
+
+![The two halves and the folding stand](docs/img/vistas.png)
+
+| Feature | Value | Why |
+|---|---|---|
+| Halves | Separate, turned 10 to 12.5° each | Straighter wrists from side to side |
+| Sideways tilt | 8, 14 or 20° | 14° gave the most neutral posture among six keyboards studied |
+| Slope of the home row | 0° | Less backward wrist bend |
+| Palm rest | 2° | Follows the keys, so it does not bend the wrist |
+| Modifiers | Also on the thumbs, one tap | Less work for the little finger (reasoning, not tested) |
+
+**[Read the evidence, the setup guide and the 19 references](docs/ergonomics.md).**
+
+This is not a medical device. Nobody has tested it on people, and reviews have not shown that ergonomic keyboards treat
+carpal tunnel syndrome. For the cubital tunnel, elbow position matters more than the keyboard. See a clinician if you have
+numbness, tingling or weakness.
 
 ## Languages
 
