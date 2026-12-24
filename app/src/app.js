@@ -52,6 +52,7 @@
     s.append(fondo);
     for (const d of DATOS.siluetas) fondo.append(h('svg:path', { d, class: 'sombra', transform: 'translate(0 5)', filter: 'url(#difuso)' }));
     for (const d of DATOS.siluetas) fondo.append(h('svg:path', { d, class: 'concha' }), h('svg:path', { d, class: 'filo', transform: 'translate(0 .9)' }));
+    for (const d of DATOS.surcos) fondo.append(h('svg:path', { d, class: 'surco-luz', transform: 'translate(0 .8)' }), h('svg:path', { d, class: 'surco' })); // placas del caparazón
     const caja = (clase, w, alto, x, y, rx) => h('svg:rect', { class: clase, x: x - w / 2, y: y - alto / 2, width: w, height: alto, rx });
     for (const t of DATOS.teclas) { // el hueco de cada tecla: por ahí se asoma la luz
       const p = caja('pozo', t.w + 2.8, t.h + 2.8, 0, 0, 4);

@@ -5,7 +5,7 @@ posture, with carpal tunnel and cubital tunnel syndrome in mind. It has sunken k
 per-key RGB.
 Programmer Dvorak by default, on Mac and Linux. [En español](README.es.md)
 
-![Turtle Config, light and dark](docs/img/app.png)
+![Turtle Config, light and dark](docs/img/turtle-config-en.png)
 
 > **Status: not built yet.** Everything was checked on a computer only: clearances, QMK simulator and the app with a
 > simulated keyboard. Have someone experienced review the wiring and the parts before you build it.

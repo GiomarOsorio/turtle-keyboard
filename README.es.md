@@ -5,7 +5,7 @@ postura de muñeca, antebrazo y codo, pensando en el túnel carpiano y el túnel
 apoyapalmas planos, soporte plegable y luz RGB por tecla.
 Viene con Programmer Dvorak, para Mac y Linux. [In English](README.md)
 
-![Turtle Config, claro y oscuro](docs/img/app.png)
+![Turtle Config, claro y oscuro](docs/img/turtle-config-es.png)
 
 > **Estado: todavía no se ha armado.** Todo se comprobó solo en la computadora: espacios libres, simulador de QMK y la
 > app con un teclado simulado. Pide a alguien con experiencia que revise la conexión y las piezas antes de armarlo.

@@ -53,6 +53,9 @@ main { flex: 1; min-height: 0; display: grid; grid-template-rows: minmax(230px, 
 
 .sombra { fill: var(--sombra); }
 .concha { fill: url(#gConcha); stroke: var(--concha-borde); stroke-width: .6; }
+.surco, .surco-luz { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.surco { stroke: var(--concha-borde); stroke-width: 1.1; opacity: .8; }
+.surco-luz { stroke: var(--concha-luz); stroke-width: .8; opacity: .55; }
 .filo { fill: none; stroke: var(--concha-luz); stroke-width: .7; opacity: .75; }
 #gConcha stop:first-child, #gTecla stop:first-child { stop-color: var(--a); } #gConcha stop:last-child, #gTecla stop:last-child { stop-color: var(--b); }
 #gConcha { --a: var(--concha-1); --b: var(--concha-2); } #gTecla { --a: var(--tecla-1); --b: var(--tecla-2); }
