@@ -21,7 +21,7 @@
   "devDependencies": {
     "electron": "45.8.2",
     "electron-builder": "^26.0.0",
-    "playwright": "1.66.0",
+    "playwright": "1.66.1",
     "rp2040js": "1.4.4"
   },
   "overrides": {
